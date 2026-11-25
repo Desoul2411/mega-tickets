@@ -5,8 +5,8 @@ Features without a spec are marked `—`; the spec is created with `/spec-new` w
 
 | # | Feature | Stage | Spec | Status |
 |---|---|---|---|---|
-| 000 | Monorepo scaffold, auth and catalog | 1. Scaffold | — (pre-SDD) | code exists, needs a verification run |
-| 001 | BullMQ background jobs (welcome email, token cleanup) | 1. Scaffold | — (pre-SDD) | code exists, needs a verification run |
+| 000 | Monorepo scaffold | 1. Scaffold | [000-monorepo-scaffold](specs/000-monorepo-scaffold/spec.md) | implemented |
+| 001 | BullMQ background jobs (welcome email, token cleanup) | 1. Scaffold | — | awaiting basic auth |
 | 002 | JWT guard, roles, auth tests | 2. Auth | [002-jwt-guard-roles](specs/002-jwt-guard-roles/spec.md) | draft |
 | 003 | api-gateway | 3. Gateway | — | — |
 | 004 | Venues and seats in catalog | 4. Catalog | — | — |
@@ -28,7 +28,4 @@ Why this order (ADR-0005): business logic first, up to booking; once there are s
 concurrent booking, metrics are added to all services at once, then logs and tracing before the saga.
 From feature 006 on, every new feature adds its own metrics (review rule). Alerts come together with the load they are meant to catch.
 
-000–001 were moved to the current dependency baseline (Node 26, Nest 12, Prisma 7, Next 16, zod 4, pnpm 11) — see ADR-0006.
-
-Recommendation: the first task with Claude is to run 000–001 (`pnpm install`, `infra:up`, migrations, `dev`)
-and fix startup errors — the code of these stages was written without being run.
+The scaffold follows [ADR-0006](adr/0006-dependency-baseline-2026-11.md). Schedule basic auth before 001 and basic catalog before 002.

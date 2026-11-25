@@ -1,0 +1,25 @@
+# Project-local Codex configuration; only active for a trusted project.
+# Confirm model IDs in your installed Codex CLI before starting agents.
+model = "gpt-6.2-astra"
+model_reasoning_effort = "medium"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[agents]
+max_threads = 3
+
+[agents.planner]
+description = "High-capability architecture and SDD design planner; never implement feature code before owner approval."
+config_file = "agents/planner.toml"
+
+[agents.implementer]
+description = "Economical implementer: one precise approved checklist task at a time."
+config_file = "agents/implementer.toml"
+
+[agents.reviewer]
+description = "Independent reviewer of diff, security, test evidence and acceptance criteria."
+config_file = "agents/reviewer.toml"
+
+[agents.implementer_fallback]
+description = "More capable implementer when Terra is blocked; request approval before switching roles."
+config_file = "agents/implementer-fallback.toml"

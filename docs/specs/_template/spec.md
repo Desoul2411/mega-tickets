@@ -1,0 +1,48 @@
+---
+id: NNN
+slug: feature-slug
+title: Feature title
+status: draft # draft | approved | planned | implemented | done
+services: [] # affected packages, e.g. [auth-service, contracts]
+created: YYYY-MM-DD
+---
+
+# NNN: Feature title
+
+## Context
+
+Why we need this, what problem it solves. Links to PRD/ADRs.
+
+## Goals
+
+- ...
+
+## Non-goals
+
+- ... (explicitly: what we do NOT do in this feature)
+
+## User stories
+
+- As a <role>, I want <action>, so that <value>.
+
+## Functional requirements
+
+- **FR-1.** The system must ...
+- **FR-2.** ...
+
+## Acceptance criteria
+
+- **AC-1** (FR-1). Given ..., when ..., then ...
+- **AC-2** (FR-1). Given ..., when ..., then ...
+
+## Non-functional requirements
+
+- Security / performance / observability / contract compatibility.
+
+## Learning focus
+
+Which backend concepts the owner should understand after this feature (Claude explains them in the report).
+
+## Open questions
+
+- [ ] ...

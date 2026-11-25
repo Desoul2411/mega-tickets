@@ -1,0 +1,17 @@
+node_modules
+dist
+.next
+.turbo
+*.tsbuildinfo
+.env
+.env.local
+next-env.d.ts
+coverage
+.DS_Store
+
+# Prisma 7 generated client (recreated by `prisma generate` on install)
+apps/*/src/generated/
+
+# Claude Code: personal settings and notes are not committed
+.claude/settings.local.json
+CLAUDE.local.md

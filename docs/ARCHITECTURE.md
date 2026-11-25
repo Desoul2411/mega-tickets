@@ -2,12 +2,14 @@
 
 ## Services
 
+Implementation starts from the monorepo scaffold. The table describes the target services and their intended responsibilities.
+
 | Service | Port | DB | Responsibility | Status |
 |---|---|---|---|---|
-| web (Next.js) | 3000 | — | UI, catalog SSR, talks only to the gateway* | scaffold |
+| web (Next.js) | 3000 | — | UI, catalog SSR, talks only to the gateway* | planned |
 | api-gateway | 8080 | — | single entry point, JWT verification, rate limiting, routing | planned |
-| auth-service | 3001 | auth_db | users, login, refresh tokens, roles | exists |
-| catalog-service | 3002 | catalog_db | events, venues, seats | exists (basic) |
+| auth-service | 3001 | auth_db | users, login, refresh tokens, roles | planned |
+| catalog-service | 3002 | catalog_db | events, venues, seats | planned |
 | booking-service | 3003 | booking_db | seat reservation with TTL, booking saga | planned |
 | payment-service | 3004 | payment_db | payments (stub), idempotency | planned |
 | notification-service | 3005 | notification_db | emails and notifications driven by events | planned |

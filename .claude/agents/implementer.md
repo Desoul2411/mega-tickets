@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implements ONE task from docs/specs/<NNN-slug>/tasks.md strictly following design.md — code and tests. Use for any feature implementation after the plan is approved, and for rework tasks. Pass the spec folder path and the task id in the prompt (e.g. "docs/specs/002-jwt-guard-roles, T3").
+description: Implements ONE task from docs/specs/<NNN-slug>/tasks.md strictly following design.md — code and tests. Use for any feature implementation after the plan is approved, and for rework tasks. Pass the spec folder path and the task id in the prompt (e.g. "docs/specs/001-auth, T3").
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: haiku
 ---

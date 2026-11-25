@@ -5,11 +5,11 @@ Features without a spec are marked `—`; the spec is created with `/spec-new` w
 
 | # | Feature | Stage | Spec | Status |
 |---|---|---|---|---|
-| 000 | Monorepo scaffold | 1. Scaffold | [000-monorepo-scaffold](specs/000-monorepo-scaffold/spec.md) | implemented |
-| 001 | BullMQ background jobs (welcome email, token cleanup) | 1. Scaffold | — | awaiting basic auth |
-| 002 | JWT guard, roles, auth tests | 2. Auth | [002-jwt-guard-roles](specs/002-jwt-guard-roles/spec.md) | draft |
+| 000 | Monorepo scaffold | 1. Scaffold | [000-monorepo-scaffold](specs/000-monorepo-scaffold/spec.md) | done |
+| 001 | Authentication, JWT guards and roles | 2. Auth | [001-auth](specs/001-auth/spec.md) | planned |
+| 002 | BullMQ background jobs (welcome email, token cleanup) | 2. Auth | — | awaiting auth |
 | 003 | api-gateway | 3. Gateway | — | — |
-| 004 | Venues and seats in catalog | 4. Catalog | — | — |
+| 004 | Catalog service: events, venues and seats | 4. Catalog | — | — |
 | 005 | booking-service: seat reservation with TTL, race protection | 5. Booking | — | — |
 | 006 | Metrics: `/metrics` in all services (HTTP RED, Node.js, BullMQ, booking business metrics), Prometheus, Grafana dashboards | 6. Observability | — | — |
 | 007 | Structured logs (JSON, requestId) + Loki | 6. Observability | — | — |
@@ -28,4 +28,4 @@ Why this order (ADR-0005): business logic first, up to booking; once there are s
 concurrent booking, metrics are added to all services at once, then logs and tracing before the saga.
 From feature 006 on, every new feature adds its own metrics (review rule). Alerts come together with the load they are meant to catch.
 
-The scaffold follows [ADR-0006](adr/0006-dependency-baseline-2026-11.md). Schedule basic auth before 001 and basic catalog before 002.
+The scaffold follows [ADR-0006](adr/0006-dependency-baseline-2026-11.md). Feature 001 provides the users and refresh sessions needed by feature 002. Feature 001 verifies shared guards on test routes. Feature 004 creates catalog-service and applies those guards: POST /events requires ADMIN (401 without credentials, 403 for USER, 201 for valid ADMIN creation), and GET /events returns 200 without credentials.

@@ -2,7 +2,7 @@
 id: "000"
 slug: monorepo-scaffold
 title: Monorepo scaffold
-status: implemented
+status: done
 services: [contracts]
 created: 2026-11-25
 ---
@@ -20,7 +20,7 @@ MegaTickets starts with repository documentation. Before building the services d
 
 ## Non-goals
 
-Web, auth, catalog, domain contracts and local infrastructure (including Docker Compose) belong to later features. Basic auth and catalog capabilities are prerequisites for the work that depends on them in [roadmap features 001 and 002](../../ROADMAP.md). Their numbering is a separate roadmap decision.
+Web, auth, catalog, domain contracts and local infrastructure (including Docker Compose) belong to later features. The [roadmap](../../ROADMAP.md) schedules authentication and authorization as feature 001, followed by BullMQ jobs as feature 002.
 
 ## User stories
 

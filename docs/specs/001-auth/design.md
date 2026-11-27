@@ -30,7 +30,7 @@ Export RegisterSchema, LoginSchema, RefreshSchema, TokenPairSchema, EmailSchema,
 
 | Route | Input | Success | Errors |
 |---|---|---|---|
-| POST /auth/register | email, password | 201 with token pair | 400 invalid input, including extra role field. 409 duplicate email |
+| POST /auth/register | email, password | 201 with token pair | 400 invalid input, including extra role field. 409 with the fixed message `Email is already registered` for duplicate email |
 | POST /auth/login | email, password | 200 with token pair | 400 invalid shape. 401 invalid credentials |
 | POST /auth/refresh | refreshToken | 200 with token pair | 400 invalid shape. 401 unrecognized, expired, consumed or revoked credential |
 | POST /auth/logout | refreshToken | 204 empty body | 400 invalid shape. 401 unknown token. A recognized token revokes its family, including if previously consumed. Repeat logout returns 204 |
@@ -95,10 +95,10 @@ Use the exact commands and test paths in [tasks.md](./tasks.md). The acceptance 
 | AC | Evidence |
 |---|---|
 | AC-1, AC-7 | contracts boundary cases plus credentials.e2e-spec.ts registration HTTP tests for 201/400, exact pair, role rejection and no side effects |
-| AC-2 | races.int-spec.ts HTTP race on independent connections, one user and one family for the canonical email |
+| AC-2 | races.e2e-spec.ts HTTP race on independent connections, one user and one family for the canonical email |
 | AC-3 | credentials.e2e-spec.ts HTTP login, independent signature/expiry checks, database hash/expiry and secret-redaction assertions |
 | AC-4 | sessions.e2e-spec.ts successful rotation, replay, expiry, unknown and revoked tokens against PostgreSQL |
-| AC-5 | races.int-spec.ts competing refresh requests, persisted revocation of the successor, isolation of another family |
+| AC-5 | races.e2e-spec.ts competing refresh requests, persisted revocation of the successor, isolation of another family |
 | AC-6 | sessions.e2e-spec.ts logout with two device families, zero-length response, independent renewal and signature/expiry verification after logout |
 | AC-8 | me.e2e-spec.ts checks missing credentials on GET /auth/me. authorization.e2e-spec.ts checks the admin test route for missing credentials, malformed Bearer syntax, wrong signature, unsupported algorithm, expired/missing exp, invalid subject and role |
 | AC-9 | authorization.e2e-spec.ts verifies a USER gets 403 on the admin-only fixture route and the handler count stays zero |
@@ -107,6 +107,6 @@ Use the exact commands and test paths in [tasks.md](./tasks.md). The acceptance 
 | AC-12 | me.e2e-spec.ts registers two accounts and checks GET /auth/me returns exactly the signed-in account's id, email and role via CurrentUser |
 | AC-13 (manual) | Follow the local seed procedure in T017, verify a fresh login yields a valid signed ADMIN claim for the selected subject, and record only outcomes |
 
-Use existing Node tests for contracts and Jest for the Nest service. Run unit tests from root Turbo without Docker. Run Jest/Supertest HTTP and integration suites directly via the package's test:db script against disposable PostgreSQL 16 Testcontainers. The direct script reruns every time, including when Turbo has cached unit tests. Start a container per suite, migrate the fresh database using its generated connection URL, clean its own tables between cases, and close app/client/container in teardown. Expiry tests inject known times or set database fixture expiry directly. Race tests include the two-client specification and repeat with ten clients three times.
+Use existing Node tests for contracts and Jest for the Nest service. Run unit tests from root Turbo without Docker. Run Jest/Supertest end-to-end suites directly via the package's test:e2e script against disposable PostgreSQL 16 Testcontainers. The direct script reruns every time, including when Turbo has cached unit tests. Start a container per suite, migrate the fresh database using its generated connection URL, clean its own tables between cases, and close app/client/container in teardown. Expiry tests inject known times or set database fixture expiry directly. Race tests include the two-client specification and repeat with ten clients three times.
 
 Deploy the additive migration before the service. For local development provide a loopback-only Postgres port and persistent volume, copy the service-local environment example, supply a signing key, generate the client, apply migrations and start on port 3001. Tests exclusively use container-generated database URLs. A rollback can stop the service while retaining its data and migration. Deployment of the shared package accompanies the auth service. Seed a local admin explicitly after registration.

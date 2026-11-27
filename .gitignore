@@ -16,3 +16,6 @@ apps/*/src/generated/
 # Claude Code: personal settings and notes are not committed
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Compiled auth-service test files
+apps/auth-service/.test-dist/

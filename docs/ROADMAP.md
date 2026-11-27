@@ -6,9 +6,9 @@ Features without a spec are marked `—`; the spec is created with `/spec-new` w
 | # | Feature | Stage | Spec | Status |
 |---|---|---|---|---|
 | 000 | Monorepo scaffold | 1. Scaffold | [000-monorepo-scaffold](specs/000-monorepo-scaffold/spec.md) | done |
-| 001 | Authentication, JWT guards and roles | 2. Auth | [001-auth](specs/001-auth/spec.md) | planned |
+| 001 | Authentication, JWT guards and roles | 2. Auth | [001-auth](specs/001-auth/spec.md) | implemented |
 | 002 | BullMQ background jobs (welcome email, token cleanup) | 2. Auth | — | awaiting auth |
-| 003 | api-gateway | 3. Gateway | — | — |
+| 003 | API gateway and `/api/*` routing | 3. Gateway | — | — |
 | 004 | Catalog service: events, venues and seats | 4. Catalog | — | — |
 | 005 | booking-service: seat reservation with TTL, race protection | 5. Booking | — | — |
 | 006 | Metrics: `/metrics` in all services (HTTP RED, Node.js, BullMQ, booking business metrics), Prometheus, Grafana dashboards | 6. Observability | — | — |
@@ -17,7 +17,7 @@ Features without a spec are marked `—`; the spec is created with `/spec-new` w
 | 009 | Booking saga via RabbitMQ | 7. Saga | — | — |
 | 010 | payment-service: idempotent payments | 8. Payments | — | — |
 | 011 | notification-service + outbox | 8. Payments | — | — |
-| 012 | Web: catalog, event page, seat selection, cookie-based auth | Frontend (in parallel) | — | — |
+| 012 | Web: catalog, event page, seat selection, [gateway-managed auth cookies](adr/0002-auth-refresh-token-rotation.md#browser-authentication) | Frontend (in parallel) | — | — |
 | 013 | CI: lint, test, build on GitHub Actions | 9. CI/CD | — | — |
 | 014 | Dockerfile per service, Helm, deploy to kind, kube-prometheus-stack | 10. Kubernetes | — | — |
 | 015 | CD: deploy changed services | 10. Kubernetes | — | — |

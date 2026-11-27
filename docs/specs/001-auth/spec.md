@@ -2,7 +2,7 @@
 id: "001"
 slug: auth
 title: Authentication and role-based access
-status: planned
+status: implemented
 services: [auth-service, common, contracts]
 created: 2026-11-25
 ---

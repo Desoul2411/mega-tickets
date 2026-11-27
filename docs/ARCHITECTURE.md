@@ -8,7 +8,7 @@ Implementation starts from the monorepo scaffold. The table describes the target
 |---|---|---|---|---|
 | web (Next.js) | 3000 | — | UI, catalog SSR, talks only to the gateway* | planned |
 | api-gateway | 8080 | — | single entry point, JWT verification, rate limiting, routing | planned |
-| auth-service | 3001 | auth_db | users, login, refresh tokens, roles | planned |
+| auth-service | 3001 | auth_db | users, login, refresh tokens, roles | implemented |
 | catalog-service | 3002 | catalog_db | events, venues, seats | planned |
 | booking-service | 3003 | booking_db | seat reservation with TTL, booking saga | planned |
 | payment-service | 3004 | payment_db | payments (stub), idempotency | planned |
@@ -35,7 +35,7 @@ Implementation starts from the monorepo scaffold. The table describes the target
 
 See ADR-0002. Access JWT (15 min, `sub`, `role`) + opaque refresh token (30 days);
 only its SHA-256 hash is stored; rotated on every refresh; reuse → the whole token family is revoked.
-On the frontend both tokens live in httpOnly Secure SameSite cookies.
+Feature 001 returns token pairs as JSON. The [roadmap](./ROADMAP.md) introduces `/api/*` routing in feature 003 and browser authentication in feature 012. Pages and the API share one public origin. Next.js serves pages, and the API gateway sets, rotates, and clears the browser's authentication cookies on `/api/auth/*`. See the [browser authentication decision](./adr/0002-auth-refresh-token-rotation.md#browser-authentication).
 
 ## Background jobs (auth-service)
 

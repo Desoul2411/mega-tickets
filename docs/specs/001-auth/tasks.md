@@ -132,7 +132,7 @@ The owner approved this checklist, the design and installation of its listed dep
   - Evidence: Independent re-review after R001 and R002 returned APPROVE with no blocker or major findings. The reviewer ran all eight auth-service unit tests and checked the diff, regression tests and V001 evidence.
 
 - [x] **V004 — Hand off to the owner.** Depends on V003 APPROVE. Present AC evidence, exact checks, review outcome, diff including untracked files and a proposed Conventional Commit. Update lifecycle status in `docs/specs/001-auth/spec.md` and `docs/ROADMAP.md` per workflow. Obtain explicit approval for the exact diff before committing. The owner requested the implementation commit on the current feature branch and handles the push and PR.
-  - Handoff: summarized the verified implementation, the scaffold rerun waiver and the review verdict. Proposed commit: `feat(auth): implement authentication and role-based access`. Awaiting owner approval of the exact diff.
+  - The owner approved commit `2a9bbad` (`feat(auth): implement authentication and role-based access`) and merged it into main through PR #2 (`e781c3c`).
 
 ## Rework and resume notes
 

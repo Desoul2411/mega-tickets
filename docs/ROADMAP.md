@@ -6,8 +6,8 @@ Features without a spec are marked `—`; the spec is created with `/spec-new` w
 | # | Feature | Stage | Spec | Status |
 |---|---|---|---|---|
 | 000 | Monorepo scaffold | 1. Scaffold | [000-monorepo-scaffold](specs/000-monorepo-scaffold/spec.md) | done |
-| 001 | Authentication, JWT guards and roles | 2. Auth | [001-auth](specs/001-auth/spec.md) | implemented |
-| 002 | BullMQ background jobs (welcome email, token cleanup) | 2. Auth | — | awaiting auth |
+| 001 | Authentication, JWT guards and roles | 2. Auth | [001-auth](specs/001-auth/spec.md) | done |
+| 002 | BullMQ background jobs (welcome email, token cleanup) | 2. Auth | [002-auth-background-jobs](specs/002-auth-background-jobs/spec.md) | planned |
 | 003 | API gateway and `/api/*` routing | 3. Gateway | — | — |
 | 004 | Catalog service: events, venues and seats | 4. Catalog | — | — |
 | 005 | booking-service: seat reservation with TTL, race protection | 5. Booking | — | — |

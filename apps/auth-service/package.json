@@ -1,0 +1,46 @@
+{
+  "name": "@mega/auth-service",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "lint": "eslint src test --no-error-on-unmatched-pattern --max-warnings=0",
+    "test": "tsc -p tsconfig.test.json && node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/*.spec.js'",
+    "test:e2e": "tsc -p tsconfig.test.json && node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/*.e2e-spec.js'",
+    "db:generate": "prisma generate",
+    "db:deploy": "prisma migrate deploy",
+    "postinstall": "prisma generate",
+    "seed:admin": "node dist/seed-admin.js"
+  },
+  "dependencies": {
+    "@mega/common": "workspace:*",
+    "@mega/contracts": "workspace:*",
+    "@nestjs/common": "12.6.0",
+    "@nestjs/config": "^12.1.1",
+    "@nestjs/core": "12.6.0",
+    "@nestjs/platform-express": "12.6.0",
+    "@prisma/adapter-pg": "~7.10.1",
+    "@prisma/client": "~7.10.1",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.16.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@jest/globals": "^30.5.2",
+    "@testcontainers/postgresql": "^12.2.2",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.7",
+    "@types/supertest": "^7.2.1",
+    "eslint": "^10.15.0",
+    "jest": "^30.5.2",
+    "prisma": "~7.10.1",
+    "supertest": "^7.3.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

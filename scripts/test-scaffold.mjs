@@ -27,7 +27,9 @@ const inputs = [
   'packages/contracts/tsconfig.json',
   'packages/contracts/eslint.config.mjs',
   'packages/contracts/src/index.ts',
+  'packages/contracts/src/auth.ts',
   'packages/contracts/test/public-entry.test.mjs',
+  'packages/contracts/test/auth.test.mjs',
   'scripts/test-scaffold.mjs',
 ];
 

@@ -1,0 +1,47 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String          @id @default(uuid()) @db.Uuid
+  email        String          @unique
+  passwordHash String
+  role         Role            @default(USER)
+  createdAt    DateTime        @default(now())
+  families     RefreshFamily[]
+}
+
+model RefreshFamily {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String         @db.Uuid
+  user      User           @relation(fields: [userId], references: [id])
+  createdAt DateTime       @default(now())
+  revokedAt DateTime?
+  tokens    RefreshToken[]
+
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  familyId  String        @db.Uuid
+  family    RefreshFamily @relation(fields: [familyId], references: [id])
+  tokenHash String        @unique
+  createdAt DateTime      @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([familyId])
+  @@index([expiresAt])
+}

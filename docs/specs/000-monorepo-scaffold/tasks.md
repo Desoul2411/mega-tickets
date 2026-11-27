@@ -59,7 +59,7 @@ Run verification from the repository root. After a successful task check, mark t
 - [x] **V001 — Verify AC-1, AC-2 and AC-3.** `node --test scripts/test-scaffold.mjs` passed all five reported tests in a fresh fixture, including frozen install with unchanged inputs, strict filtered build and intentional failure propagation.
 - [x] **V002 — Verify normal developer commands.** Node 26.13.1, pnpm 11.29.0. Frozen install, filtered build, root build/lint/test and the isolated acceptance suite from design section 10 all exited zero. The verification session used a temporary pnpm installation and a populated temporary store. A first sandbox install using an empty store could not reach the registry.
 - [x] **V003 — Independent review.** Reviewer verdict APPROVE. The reviewer verified AC-1 through AC-3, including all five reported acceptance tests. No blocker or major findings.
-- [x] **V004 — Owner handoff.** Verification results and change summary presented for exact-diff approval. Proposed commit: `feat: scaffold the pnpm monorepo`. Commit approval pending.
+- [x] **V004 — Owner handoff.** The owner approved commit `62aca09` (`feat: scaffold the pnpm monorepo`) and merged it into main through PR #1 (`5472786`).
 
 ## Rework log
 

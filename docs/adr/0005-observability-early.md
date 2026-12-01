@@ -10,14 +10,14 @@ extra infrastructure and a delay before business logic. Too late — debugging b
 
 ## Decision
 
-- Business logic first, up to booking-service (002–005).
+- Business logic first, up to booking-service (002–007).
 - Then observability as a block before the saga:
-  - 006 — metrics in all services (shared module in `packages/common`), Prometheus, Grafana dashboards;
-  - 007 — structured logs + Loki;
-  - 008 — OpenTelemetry tracing + Tempo.
-- Alerts (Alertmanager) — in feature 016 together with k6 load tests.
+  - 008 — metrics in all services (shared module in `packages/common`), Prometheus, Grafana dashboards;
+  - 009 — structured logs + Loki;
+  - 010 — OpenTelemetry tracing + Tempo.
+- Alerts (Alertmanager) — in feature 018 together with k6 load tests.
 - The Grafana stack (Prometheus, Loki, Tempo) — one UI for all three signals.
-- From feature 006 on, every new feature adds its own metrics if it has important behavior (review rule).
+- From feature 008 on, every new feature adds its own metrics if it has important behavior (review rule).
 
 ## Alternatives
 
@@ -29,5 +29,5 @@ extra infrastructure and a delay before business logic. Too late — debugging b
 
 ## Consequences
 
-In 006 metrics are added to 4 services at once — more work, so we build a shared module that services plug in with one line.
-By the saga (009) we already have metrics, logs and traces for debugging a distributed scenario.
+In 008 metrics are added to 4 services at once — more work, so we build a shared module that services plug in with one line.
+By the saga (011) we already have metrics, logs and traces for debugging a distributed scenario.

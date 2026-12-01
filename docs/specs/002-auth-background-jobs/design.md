@@ -1,6 +1,6 @@
 # 002: Auth background jobs design
 
-**Owner-approved design.** The [approved specification](./spec.md) covers AC-1 through AC-6. The existing auth service owns registration, refresh families and the only database touched by this feature. This design extends it with two BullMQ queues and a PostgreSQL record for each welcome email. The local environment gains Redis 7 and Mailpit. Feature 011 owns notification-service and RabbitMQ.
+**Owner-approved design.** The [approved specification](./spec.md) covers AC-1 through AC-6. The existing auth service owns registration, refresh families and the only database touched by this feature. This design extends it with two BullMQ queues and a PostgreSQL record for each welcome email. The local environment gains Redis 7 and Mailpit. Feature 013 owns notification-service and RabbitMQ.
 
 ## Request and job flow
 
@@ -38,7 +38,7 @@ The database commit is the registration boundary. Neither queue availability nor
 | maintenance queue | Job cleanup-refresh-tokens with empty data. Use one scheduler ID cleanup-refresh-tokens-daily for the deployment, including when its cron changes. BullMQ generates occurrence IDs. |
 | PostgreSQL | Extend apps/auth-service/prisma/schema.prisma and create a new migration. The outbox is service-private. |
 | Runtime | Add jobs.module.ts, jobs-runtime.service.ts, queues.ts, welcome-relay.service.ts, welcome-email.service.ts and refresh-cleanup.service.ts under apps/auth-service/src/jobs/. Wire AppModule and existing configuration. |
-| Local setup and verification | Extend compose.yaml, apps/auth-service/.env.example and its README. New tests live in the existing auth-service Jest roots. Exact task paths and commands are in [tasks.md](./tasks.md). |
+| Local setup and verification | Extend docker-compose.yaml, apps/auth-service/.env.example and its README. New tests live in the existing auth-service Jest roots. Exact task paths and commands are in [tasks.md](./tasks.md). |
 
 ## Additive migration and registration
 

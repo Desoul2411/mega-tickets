@@ -2,7 +2,7 @@
 id: "002"
 slug: auth-background-jobs
 title: Auth background jobs
-status: planned
+status: done
 services: [auth-service]
 created: 2026-11-27
 ---
@@ -21,7 +21,7 @@ The [PRD](../../PRD.md) calls for a welcome email after signup. [Feature 001](..
 
 ## Non-goals
 
-- Feature 011 owns the separate notification service and RabbitMQ event publication.
+- Feature 013 owns the separate notification service and RabbitMQ event publication.
 - Email verification, password reset, and ticket emails belong to separate user flows.
 - This feature uses a local SMTP inbox for development. Production mail provider setup is separate.
 

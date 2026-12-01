@@ -16,6 +16,7 @@ export interface TestFixture {
 export async function createFixture(moduleFactory?: (appModule: Type<unknown>) => Type<unknown>): Promise<TestFixture> {
   const oldDatabaseUrl = process.env.DATABASE_URL;
   const oldSecret = process.env.JWT_ACCESS_SECRET;
+  const oldJobsEnabled = process.env.AUTH_JOBS_ENABLED;
   const logs: string[] = [];
   const logger: LoggerService = {
     log: (...args: unknown[]) => logs.push(args.map((arg) => inspect(arg, { depth: null })).join(' ')),
@@ -30,11 +31,15 @@ export async function createFixture(moduleFactory?: (appModule: Type<unknown>) =
     else process.env.DATABASE_URL = oldDatabaseUrl;
     if (oldSecret === undefined) delete process.env.JWT_ACCESS_SECRET;
     else process.env.JWT_ACCESS_SECRET = oldSecret;
+    if (oldJobsEnabled === undefined) delete process.env.AUTH_JOBS_ENABLED;
+    else process.env.AUTH_JOBS_ENABLED = oldJobsEnabled;
   };
 
   try {
     process.env.DATABASE_URL = container.getConnectionUri();
     process.env.JWT_ACCESS_SECRET = randomBytes(32).toString('base64');
+    // This fixture covers HTTP and persistence. Job workers use isolated child processes.
+    process.env.AUTH_JOBS_ENABLED = 'false';
     const migration = spawnSync(process.execPath, [
       resolve(process.cwd(), 'node_modules/prisma/build/index.js'),
       'migrate',

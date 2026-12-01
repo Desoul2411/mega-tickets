@@ -4,7 +4,7 @@
 
 ## Architecture and data flow
 
-Clients call a thin Nest controller on port 3001. A shared validation pipe passes parsed request bodies into the auth service. Prisma owns all writes to auth_db. Auth-service signs access tokens with the configured HS256 key. The shared guard verifies signature, expiry and claims locally. The auth-service uses the verified subject to read the current account for GET /auth/me. Future consumers import the same guards and supply their signing-key configuration through Nest dependency injection. Catalog integration belongs to feature 004. Each device has its own refresh family in PostgreSQL so that consumption and revocation persist across requests and application replicas.
+Clients call a thin Nest controller on port 3001. A shared validation pipe passes parsed request bodies into the auth service. Prisma owns all writes to auth_db. Auth-service signs access tokens with the configured HS256 key. The shared guard verifies signature, expiry and claims locally. The auth-service uses the verified subject to read the current account for GET /auth/me. Future consumers import the same guards and supply their signing-key configuration through Nest dependency injection. Catalog integration belongs to feature 006. Each device has its own refresh family in PostgreSQL so that consumption and revocation persist across requests and application replicas.
 
 ~~~mermaid
 sequenceDiagram
@@ -71,7 +71,7 @@ The test application mounts a controller containing GET /test/admin with explici
 
 ## Files and dependencies
 
-The exact file list and creation order are in [the checklist](./tasks.md). Extend packages/contracts/src/index.ts and its tests. Add packages/common for ZodValidationPipe and shared authorization, apps/auth-service for configuration, auth and Prisma, and compose.yaml for local Postgres. Update the isolated scaffold test's fixture inputs when changing contracts. Preserve its frozen-install, public import, root task and deliberate-failure assertions.
+The exact file list and creation order are in [the checklist](./tasks.md). Extend packages/contracts/src/index.ts and its tests. Add packages/common for ZodValidationPipe and shared authorization, apps/auth-service for configuration, auth and Prisma, and docker-compose.yaml for local Postgres. Update the isolated scaffold test's fixture inputs when changing contracts. Preserve its frozen-install, public import, root task and deliberate-failure assertions.
 
 The owner approved the following direct dependencies and their installation during implementation. Use Node 26, repository pnpm 11, lock compatible stable versions, check npm dist-tags and peer ranges before installation, and follow ADR-0006 for baseline majors. Propagate existing locked compiler/lint versions from contracts. If a compatible stable combination is unavailable, present the concrete conflict to the owner.
 
@@ -82,7 +82,17 @@ The owner approved the following direct dependencies and their installation duri
 | auth runtime | workspace @mega/common and @mega/contracts, @nestjs/common, @nestjs/core, @nestjs/platform-express (12), @nestjs/config, reflect-metadata, rxjs, jsonwebtoken, @prisma/client and @prisma/adapter-pg (7.10.x), pg, zod 4 |
 | auth development | prisma 7.10.x, TypeScript 6.0.x, ESLint tooling matching contracts, @types/node (26), @types/jsonwebtoken, Jest, @jest/globals, @testcontainers/postgresql, supertest and @types/supertest |
 
-Use Node's asynchronous scrypt with a random salt of at least 16 bytes, N=2^17, r=8, p=1, 64-byte output and maxmem set above the working set (e.g. 256 MiB). Store a versioned encoding with parameters, salt and derived key. Compare fixed-length derived keys with timingSafeEqual. This avoids a native password-hashing dependency and handles the full accepted Unicode length. Bound concurrent derivations per service process to its documented memory budget, including login dummy checks. Verify JWTs with an explicit HS256 allowlist in tests. Require JWT_ACCESS_SECRET from the environment with at least 32 random bytes of key material for local setup. Provide a generation command and an empty placeholder.
+Verify JWTs with an explicit HS256 allowlist in tests. Require JWT_ACCESS_SECRET from the environment with at least 32 random bytes of key material for local setup. Provide a generation command and an empty placeholder.
+
+### R006 — Argon2id password storage (owner approved 2026-11-30)
+
+The delivered implementation uses scrypt. For the owner's disposable development accounts, switch new registrations to Argon2id in `PasswordService.hash`. Pass the full password to asynchronous `argon2.hash` with Argon2id v19, memoryCost 19456 KiB, timeCost 2, parallelism 1 and hashLength 32. Let the library generate a fresh 16-byte salt per call and store its PHC string in the existing `User.passwordHash` column. Keep the 8–128 Unicode code-point registration rule and current login contract. The memory setting controls working memory independently of password length.
+
+For verification, accept only the exact PHC profile the service writes, checking the full prefix, canonical unpadded base64 salt and digest lengths (16 and 32 decoded bytes) before invoking the native library. Reject malformed encodings, unsupported costs and legacy scrypt strings with false. For an unknown account, select a fixed valid dummy PHC generated offline with this profile, await `argon2.verify(encoded, password)`, and always return false. A password mismatch returns false. Let unexpected native errors propagate to the existing sanitized 500 handler. Keep the process-wide FIFO limiter at two active calls for hash, verify and dummy verify. Transfer or release each slot in `finally`. At full concurrency the configured working memory totals 38 MiB plus runtime overhead. [argon2 0.45.2 implementation](https://github.com/ranisalt/node-argon2/blob/v0.45.2/argon2.cjs)
+
+The owner approved the R006 design and checklist, the exact runtime dependency `argon2@0.45.2` in auth-service, and pnpm install-script permission for `argon2` alone on 2026-11-30. The registry reports stable 0.45.2 and prerelease 1.0.0-beta.1. The engine requirement is Node >=16.17.0 and the project runs Node 26. The install script runs `cross-env ZERO_AR_DATE=1 node-gyp-build` to load a platform prebuild or compile on hosts without one. Verify native loading on the target host. [Registry manifest](https://registry.npmjs.org/argon2/0.45.2)
+
+Deploy the password change as one auth-service version. Existing scrypt accounts lose password login and a rollback to the old binary loses password login for new Argon2id accounts. Use a fresh synthetic email for registration tests. There is no schema migration, hash conversion or database cleanup. Refresh sessions follow their existing lifecycle.
 
 ## Failure handling and observability
 

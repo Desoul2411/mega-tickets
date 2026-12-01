@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 docker compose up -d --wait postgres
 ```
 
-The local Compose database listens on `127.0.0.1:5432`. Set its development URL and generate a base64 signing key in the current shell.
+The local Compose database listens on `127.0.0.1:5432`. For a new setup, set its development URL and generate a base64 signing key in the current shell. If you already have an `apps/auth-service/.env`, keep its existing `DATABASE_URL` and `JWT_ACCESS_SECRET` rather than running the key-generation command again.
 
 ```sh
 export DATABASE_URL='postgresql://auth:auth_local@localhost:5432/auth_db'
@@ -54,11 +54,122 @@ Each registration and login starts a separate refresh-token family. Refreshing c
 
 Protected endpoints apply `JwtAuthGuard` explicitly. When an endpoint also requires a role, apply `JwtAuthGuard` before `RolesGuard` and declare the permitted roles with `@Roles`.
 
-Password hashing uses asynchronous scrypt with at most two simultaneous derivations per process. Each derivation needs approximately 128 MiB of working memory, in addition to normal process overhead.
+Password hashing uses asynchronous Argon2id with at most two simultaneous derivations per process. Together they use 38 MiB of working memory, plus process overhead. Existing scrypt accounts can no longer log in with their passwords; register a fresh disposable account. A rollback to the older service also cannot verify new Argon2id passwords. Existing refresh sessions retain their usual lifecycle.
+
+## Background jobs
+
+Add `AUTH_JOBS_ENABLED=true` to the existing `apps/auth-service/.env` alongside the current `DATABASE_URL` and `JWT_ACCESS_SECRET`. If omitted or set to `false`, workers are disabled and registrations still record pending welcome emails. The remaining job settings have local defaults and can be added to the existing file when overrides are needed.
+
+| Setting | Default |
+|---|---|
+| `REDIS_HOST` / `REDIS_PORT` | `127.0.0.1` / `6379` |
+| `SMTP_HOST` / `SMTP_PORT` | `127.0.0.1` / `1025` |
+| `SMTP_FROM` | `welcome@megatickets.test` |
+| `REFRESH_CLEANUP_CRON` | `0 0 0 * * *` |
+
+Run the local infrastructure, apply migrations and start the service from the repository root.
+
+```sh
+docker compose up -d postgres redis mailpit
+pnpm --filter @mega/auth-service db:deploy
+pnpm build
+pnpm --filter @mega/auth-service start
+```
+
+Apply the additive migration before enabling jobs in a newly deployed service. The Redis container uses append-only persistence and the `noeviction` policy with a separate named volume. Mailpit accepts local SMTP on port 1025 and provides its inbox at http://localhost:8025.
+
+A successful registration commits a pending welcome receipt alongside the account. The relay recovers pending receipts after Redis outages or service restarts. The email queue identifies a job by `welcome-<account UUID>` and retains only the account ID in its payload. SMTP failures retry up to five total attempts with exponential backoff starting at one second. Successful jobs are eligible for removal after one day and failed jobs after 30 days when BullMQ performs retention cleanup. PostgreSQL retains terminal `SENT` and `FAILED` receipts until account deletion.
+
+After a `SENT` receipt is committed, subsequent scheduling does not send again. SMTP acceptance and the receipt commit are separate operations, so an interruption between them can produce a duplicate. Losing Redis data can reset retry history for a pending job. Restoring Redis persistence preserves queue history and failure diagnostics.
+
+The maintenance queue uses one scheduler across replicas. Its default six-field cron runs at midnight UTC. Set the same `REFRESH_CLEANUP_CRON` on every replica when overriding it. Each run removes a refresh family and its tokens only after every token has expired. Families with an unexpired token retain their full history for replay detection, and user accounts are preserved.
+
+### Local verification and queue inspection
+
+With the service running and jobs enabled, the following example creates a fresh disposable account each time. It prints only the registration status and the new account UUID, which can be used to inspect the matching job. View the welcome email in Mailpit.
+
+```sh
+node <<'NODE'
+const { randomBytes, randomUUID } = require('node:crypto');
+
+async function run() {
+  const email = `local-${randomUUID()}@example.com`;
+  const password = `a1${randomBytes(16).toString('hex')}`;
+  const response = await fetch('http://localhost:3001/auth/register', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (response.status !== 201) throw new Error('Registration failed');
+  const { accessToken } = await response.json();
+  const profile = await fetch('http://localhost:3001/auth/me', {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!profile.ok) throw new Error('Profile lookup failed');
+  const { id } = await profile.json();
+  if (typeof id !== 'string') {
+    throw new Error('Account ID unavailable');
+  }
+  process.stdout.write(`Registration ${response.status}, account UUID ${id}\n`);
+}
+
+run().catch(() => {
+  process.stderr.write('Local verification failed\n');
+  process.exitCode = 1;
+});
+NODE
+```
+
+Given a known account UUID, inspect the job through BullMQ. Export `REDIS_HOST` and `REDIS_PORT` in this terminal if using overrides. The example prints only the sanitized state and attempt count. A missing job may already have been removed by the retention policy.
+
+```sh
+export ACCOUNT_ID='<account UUID>'
+node <<'NODE'
+const { Queue } = require('./apps/auth-service/node_modules/bullmq');
+
+async function run() {
+  const id = process.env.ACCOUNT_ID;
+  if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error('Invalid account UUID');
+  }
+  const queue = new Queue('email', {
+    connection: {
+      host: process.env.REDIS_HOST || '127.0.0.1',
+      port: Number(process.env.REDIS_PORT || 6379),
+      connectTimeout: 2000,
+      commandTimeout: 2000,
+      maxRetriesPerRequest: 1,
+      enableOfflineQueue: false,
+      retryStrategy: () => null,
+    },
+  });
+  queue.on('error', () => {});
+  try {
+    const job = await queue.getJob(`welcome-${id}`);
+    if (!job) {
+      process.stdout.write('state=missing\n');
+      return;
+    }
+    const state = await job.getState();
+    const known = ['active', 'completed', 'delayed', 'failed', 'waiting', 'waiting-children'];
+    const safeState = known.includes(state) ? state : 'unknown';
+    const attempts = Number.isSafeInteger(job.attemptsMade) ? job.attemptsMade : 0;
+    process.stdout.write(`state=${safeState} attempts=${attempts}\n`);
+  } finally {
+    await queue.close();
+  }
+}
+
+run().catch(() => {
+  process.stderr.write('Queue inspection failed\n');
+  process.exitCode = 1;
+});
+NODE
+```
 
 ## Tests
 
-Unit tests run without Docker. End-to-end tests start isolated PostgreSQL 16 containers and deploy the service migrations. They require a running Docker engine.
+Unit tests run without Docker. End-to-end tests start isolated PostgreSQL 16 and Redis 7 containers, deploy the service migrations and use a controlled local SMTP server. They require a running Docker engine.
 
 ```sh
 pnpm --filter @mega/auth-service test

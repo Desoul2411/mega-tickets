@@ -11,8 +11,10 @@ import { createFixture, type TestFixture } from './fixture';
 describe('registration', () => {
   let fixture: TestFixture;
   let prisma: PrismaService;
+  const previousJobsEnabled = process.env.AUTH_JOBS_ENABLED;
 
   beforeAll(async () => {
+    process.env.AUTH_JOBS_ENABLED = 'false';
     fixture = await createFixture();
     prisma = fixture.app.get(PrismaService);
   }, 120000);
@@ -24,7 +26,12 @@ describe('registration', () => {
   });
 
   afterAll(async () => {
-    await fixture?.close();
+    try {
+      await fixture?.close();
+    } finally {
+      if (previousJobsEnabled === undefined) delete process.env.AUTH_JOBS_ENABLED;
+      else process.env.AUTH_JOBS_ENABLED = previousJobsEnabled;
+    }
   }, 120000);
 
   it('AC-1 and AC-3: creates a USER, an initial family and a signed token pair', async () => {
@@ -41,6 +48,7 @@ describe('registration', () => {
       throw new Error('Expected JWT claims with expiry');
     }
     expect(claims.exp - claims.iat).toBe(900);
+    expect(user.passwordHash).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$/);
     expect(user.passwordHash).not.toBe('пароль123');
     expect(families).toHaveLength(1);
     expect(families[0].userId).toBe(user.id);
@@ -49,7 +57,7 @@ describe('registration', () => {
     expect(Object.keys(response.body).sort()).toEqual(['accessToken', 'refreshToken']);
   });
 
-  it('AC-1 and AC-7: rejects invalid inputs without creating any records', async () => {
+  it('001 AC-1 and AC-7, 002 AC-1: rejects invalid inputs without creating any records', async () => {
     const invalid = [
       { email: 'invalid', password: 'valid123' },
       { email: 'buyer@example.com', password: 'valid123', role: 'ADMIN' },
@@ -62,6 +70,7 @@ describe('registration', () => {
       expect(await prisma.user.count()).toBe(0);
       expect(await prisma.refreshFamily.count()).toBe(0);
       expect(await prisma.refreshToken.count()).toBe(0);
+      expect(await prisma.welcomeEmail.count()).toBe(0);
     }
   });
 
@@ -75,7 +84,7 @@ describe('registration', () => {
     expect(await prisma.user.count()).toBe(2);
   });
 
-  it('AC-1: rolls back account and session if token issuance fails', async () => {
+  it('001 AC-1, 002 AC-1 and AC-2: rolls back account and session if token issuance fails', async () => {
     const spy = jest.spyOn(fixture.app.get(TokenService), 'issue').mockImplementationOnce(() => {
       throw new Error('issuance failed');
     });
@@ -85,6 +94,7 @@ describe('registration', () => {
       expect(await prisma.user.count()).toBe(0);
       expect(await prisma.refreshFamily.count()).toBe(0);
       expect(await prisma.refreshToken.count()).toBe(0);
+      expect(await prisma.welcomeEmail.count()).toBe(0);
     } finally {
       spy.mockRestore();
     }
@@ -142,6 +152,30 @@ describe('registration', () => {
     for (const sensitive of [password, user.email, user.passwordHash, ...pairs.flatMap((pair) => [pair.accessToken, pair.refreshToken]), ...families.map((family) => family.tokens[0].tokenHash)]) {
       expect(logs).not.toContain(sensitive);
     }
+  }, 30000);
+
+  it('002 AC-1: deletes a welcome receipt when its account is deleted', async () => {
+    const user = await prisma.user.create({ data: { email: 'delete@example.com', passwordHash: 'fixture' } });
+    await prisma.welcomeEmail.create({ data: { userId: user.id } });
+
+    await prisma.user.delete({ where: { id: user.id } });
+    expect(await prisma.welcomeEmail.count()).toBe(0);
+  });
+
+  it('002 AC-1 and AC-2: registration records one pending welcome intent and login or duplicate registration adds none', async () => {
+    await request(fixture.app.getHttpServer()).post('/auth/register')
+      .send({ email: 'buyer@example.com', password: 'password1' }).expect(201);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: 'buyer@example.com' } });
+    const initial = await prisma.welcomeEmail.findUniqueOrThrow({ where: { userId: user.id } });
+    expect(initial.state).toBe('PENDING');
+    expect(initial.finishedAt).toBeNull();
+    expect(initial.nextDispatchAt).toBeInstanceOf(Date);
+
+    await request(fixture.app.getHttpServer()).post('/auth/register')
+      .send({ email: 'BUYER@example.com', password: 'password1' }).expect(409);
+    await request(fixture.app.getHttpServer()).post('/auth/login')
+      .send({ email: 'buyer@example.com', password: 'password1' }).expect(200);
+    expect(await prisma.welcomeEmail.findMany()).toEqual([initial]);
   }, 30000);
 
   it('AC-3: login gives identical 401 responses for unknown accounts and wrong passwords', async () => {

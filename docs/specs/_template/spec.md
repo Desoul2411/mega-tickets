@@ -38,6 +38,7 @@ Why we need this, what problem it solves. Links to PRD/ADRs.
 ## Non-functional requirements
 
 - Security / performance / observability / contract compatibility.
+- For HTTP services and the API gateway, include numbered FR/AC entries for OpenAPI and Swagger UI using the [roadmap API documentation requirements](../../ROADMAP.md#api-documentation-across-services). Cover actual routes, shared contract schemas, errors, security, configuration, automated document checks and a manual UI flow. Document event contracts separately from HTTP.
 
 ## Learning focus
 

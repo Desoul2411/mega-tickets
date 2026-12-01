@@ -8,6 +8,12 @@ datasource db {
   provider = "postgresql"
 }
 
+enum WelcomeEmailState {
+  PENDING
+  SENT
+  FAILED
+}
+
 enum Role {
   USER
   ADMIN
@@ -20,6 +26,7 @@ model User {
   role         Role            @default(USER)
   createdAt    DateTime        @default(now())
   families     RefreshFamily[]
+  welcomeEmail WelcomeEmail?
 }
 
 model RefreshFamily {
@@ -44,4 +51,14 @@ model RefreshToken {
 
   @@index([familyId])
   @@index([expiresAt])
+}
+
+model WelcomeEmail {
+  userId         String            @id @db.Uuid
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  state          WelcomeEmailState @default(PENDING)
+  nextDispatchAt DateTime          @default(now())
+  finishedAt     DateTime?
+
+  @@index([state, nextDispatchAt, userId])
 }

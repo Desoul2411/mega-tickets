@@ -31,12 +31,15 @@ export class SessionService {
     return { accessToken: issued.accessToken, refreshToken: issued.refreshToken };
   }
 
-  private async lockFamily(tx: Prisma.TransactionClient, familyId: string): Promise<void> {
-    await tx.$queryRaw`SELECT "id" FROM "RefreshFamily" WHERE "id" = ${familyId}::uuid FOR UPDATE`;
+  private async lockFamily(tx: Prisma.TransactionClient, familyId: string): Promise<boolean> {
+    const rows = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "RefreshFamily" WHERE "id" = ${familyId}::uuid FOR UPDATE
+    `;
+    return rows.length > 0;
   }
 
-  async logout(secret: string): Promise<void> {
-    const hash = this.tokens.digest(secret);
+  async logout(refreshToken: string): Promise<void> {
+    const hash = this.tokens.digest(refreshToken);
     const found = await this.prisma.$transaction(async (tx) => {
       const token = await tx.refreshToken.findUnique({
         where: { tokenHash: hash },
@@ -44,7 +47,7 @@ export class SessionService {
       });
       if (!token) return false;
 
-      await this.lockFamily(tx, token.familyId);
+      if (!await this.lockFamily(tx, token.familyId)) return false;
       await tx.refreshFamily.updateMany({
         where: { id: token.familyId, revokedAt: null },
         data: { revokedAt: new Date() },
@@ -55,8 +58,8 @@ export class SessionService {
     if (!found) throw new UnauthorizedException('Invalid refresh token');
   }
 
-  async refresh(secret: string): Promise<TokenPair> {
-    const hash = this.tokens.digest(secret);
+  async refresh(refreshToken: string): Promise<TokenPair> {
+    const hash = this.tokens.digest(refreshToken);
     const result = await this.prisma.$transaction(async (tx) => {
       const found = await tx.refreshToken.findUnique({
         where: { tokenHash: hash },
@@ -64,7 +67,7 @@ export class SessionService {
       });
       if (!found) return null;
 
-      await this.lockFamily(tx, found.familyId);
+      if (!await this.lockFamily(tx, found.familyId)) return null;
       const token = await tx.refreshToken.findUnique({
         where: { tokenHash: hash },
         select: {

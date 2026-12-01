@@ -28,7 +28,7 @@ paths:
 | unit | Jest | `src/**/x.spec.ts` next to the code | guards, pipes, mappers, pure logic; dependencies as simple fakes |
 | integration | Jest + Testcontainers (Postgres, Redis, RabbitMQ) | `test/*.int-spec.ts` | service + real DB: transactions, constraints, races, queues |
 | API e2e | Jest + Supertest, running Nest app | `test/*.e2e-spec.ts` | HTTP codes, response bodies, guards, validation |
-| load | k6 | `load/*.js` (feature 016) | p95, errors, no double sales under load |
+| load | k6 | `load/*.js` (feature 018) | p95, errors, no double sales under load |
 
 - **Never mock Prisma** in integration/e2e. Containers start once per file (`beforeAll`), migrations via `prisma migrate deploy`, tables cleaned between tests.
 - Validate API responses with zod schemas from `@mega/contracts` (`EventSchema.parse(res.body)`) — these are our contract tests.

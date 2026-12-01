@@ -35,7 +35,7 @@ Implementation starts from the monorepo scaffold. The table describes the target
 
 See ADR-0002. Access JWT (15 min, `sub`, `role`) + opaque refresh token (30 days);
 only its SHA-256 hash is stored; rotated on every refresh; reuse → the whole token family is revoked.
-Feature 001 returns token pairs as JSON. The [roadmap](./ROADMAP.md) introduces `/api/*` routing in feature 003 and browser authentication in feature 012. Pages and the API share one public origin. Next.js serves pages, and the API gateway sets, rotates, and clears the browser's authentication cookies on `/api/auth/*`. See the [browser authentication decision](./adr/0002-auth-refresh-token-rotation.md#browser-authentication).
+Feature 001 returns token pairs as JSON. The [roadmap](./ROADMAP.md) introduces `/api/*` routing in feature 005 and browser authentication in feature 014. Pages and the API share one public origin. Next.js serves pages, and the API gateway sets, rotates, and clears the browser's authentication cookies on `/api/auth/*`. See the [browser authentication decision](./adr/0002-auth-refresh-token-rotation.md#browser-authentication).
 
 ## Background jobs (auth-service)
 
@@ -50,13 +50,13 @@ Three signals, all viewed in a single Grafana:
 
 | Signal | How it's collected | Storage | Feature |
 |---|---|---|---|
-| Metrics | `/metrics` in every service (`prom-client`): HTTP RED per route, Node.js runtime, BullMQ (queue length, completed/failed, duration), business counters | Prometheus | 006 |
-| Logs | JSON to stdout (pino), `requestId`/`traceId` on every line, no PII | Loki (collected by Promtail/Alloy) | 007 |
-| Traces | OpenTelemetry SDK: HTTP, Prisma, BullMQ, RabbitMQ; context propagated between services and through queues | Tempo | 008 |
+| Metrics | `/metrics` in every service (`prom-client`): HTTP RED per route, Node.js runtime, BullMQ (queue length, completed/failed, duration), business counters | Prometheus | 008 |
+| Logs | JSON to stdout (pino), `requestId`/`traceId` on every line, no PII | Loki (collected by Promtail/Alloy) | 009 |
+| Traces | OpenTelemetry SDK: HTTP, Prisma, BullMQ, RabbitMQ; context propagated between services and through queues | Tempo | 010 |
 
-Alerts (feature 016, together with load tests): 5xx rate > 5% (5 min), p95 > 300 ms, growing failed jobs, service down (`up == 0`).
+Alerts (feature 018, together with load tests): 5xx rate > 5% (5 min), p95 > 300 ms, growing failed jobs, service down (`up == 0`).
 Grafana links: from a chart → logs for that period → the trace of a specific request.
-In Kubernetes — `kube-prometheus-stack` + a ServiceMonitor per service (feature 014).
+In Kubernetes — `kube-prometheus-stack` + a ServiceMonitor per service (feature 016).
 
 ## Deployment (planned)
 

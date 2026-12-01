@@ -63,6 +63,7 @@ export class AuthService {
         throw error;
       }
 
+      await tx.welcomeEmail.create({ data: { userId: user.id } });
       return this.sessions.create(tx, { sub: user.id, role: user.role });
     });
   }

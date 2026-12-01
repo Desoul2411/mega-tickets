@@ -46,11 +46,14 @@ All request bodies use JSON. Registration validates case-insensitive email and a
 | `POST /auth/refresh` | `refreshToken` | 200 and a rotated token pair |
 | `POST /auth/logout` | `refreshToken` | 204 with no body |
 | `GET /auth/me` | `Authorization: Bearer <access token>` | 200 and `id`, `email`, `role` |
-| `GET /health` | none | 200 and `{"status":"ok"}` |
+| `GET /health`, `GET /health/live` | none | 200 and `{"status":"ok"}` (liveness) |
+| `GET /health/ready` | none | 200 and `{"status":"ok"}` when PostgreSQL is reachable; otherwise 503 and `{"statusCode":503,"message":"Service Unavailable"}` |
 
 Invalid input returns 400. Duplicate registration returns 409 with the message `Email is already registered`. Invalid login credentials, refresh tokens and access tokens return 401. Logout returns 401 for an unknown refresh token. A recognised token can be used to repeat logout, which returns 204.
 
 Each registration and login starts a separate refresh-token family. Refreshing consumes the presented token. Reuse revokes its entire family, so a client must serialize refresh requests for each session. Other device sessions remain independent. Logout revokes one family. Already issued access tokens expire normally.
+
+Readiness checks PostgreSQL only; Redis and SMTP are not checked. Use `/health/live` for liveness and `/health/ready` for readiness; `/health` remains a liveness alias.
 
 Protected endpoints apply `JwtAuthGuard` explicitly. When an endpoint also requires a role, apply `JwtAuthGuard` before `RolesGuard` and declare the permitted roles with `@Roles`.
 

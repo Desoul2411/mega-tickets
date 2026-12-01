@@ -39,6 +39,8 @@ Names in this table refer to exported schemas in `packages/contracts/src/auth.ts
 | GET /auth/me | Bearer JWT | 200 CurrentAccountSchema | 401 |
 | GET /health | — | 200 object with required status string, enum containing ok | — |
 
+001 amendment R007 implements two additional public GET operations: /health/live (200) and /health/ready (200 or redacted 503). At the post-003 inventory gate include these operations and retain /health as the compatibility alias.
+
 Describe the error body emitted by `S/src/http-exception.filter.ts` with required integer `statusCode` and string `message`. Give status-specific examples using 400 Bad Request, 401 Unauthorized and 409 with the exported email conflict message. Document strict request objects, required keys and refreshToken minimum length. Keep health and error schemas service-local because their producers have no shared Zod schema. Security metadata describes the guard contract. JwtAuthGuard verifies tokens.
 
 ## 5. Persistence

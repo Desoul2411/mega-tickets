@@ -63,3 +63,12 @@ Run HTTP integration tests and refresh-token race tests against an isolated Post
 ## Learning focus
 
 Explain local signature verification, the Nest execution context, role metadata via `Reflector` and the distinction between 401 and 403. Demonstrate why refresh rotation needs persistent state and why family revocation must survive a rejected refresh request.
+
+## R007 amendment — Service health probes
+
+Owner approved this amendment, its design and task on 2026-12-01. The completed 001 delivery and its original acceptance evidence remain recorded above.
+
+- **FR-10.** Expose public HTTP probes for process liveness and readiness of the initialized auth-service to reach its PostgreSQL database. Keep the existing liveness URL available. Redis and SMTP are outside the readiness check.
+- **AC-14 (FR-10).** Without credentials, GET /health/live and GET /health both return 200 with exactly `{"status":"ok"}`, including after PostgreSQL becomes unavailable.
+- **AC-15 (FR-10).** After startup, GET /health/ready returns 200 with exactly `{"status":"ok"}` when a fresh database check succeeds. It works with job processing disabled and no Redis or SMTP service.
+- **AC-16 (FR-10).** With PostgreSQL unavailable after startup, GET /health/ready returns 503 with exactly `{"statusCode":503,"message":"Service Unavailable"}` within the bounded probe budget. The response exposes no connection details.

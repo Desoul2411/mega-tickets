@@ -9,6 +9,13 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnAppli
     super({ adapter: new PrismaPg({ connectionString: config.getOrThrow<string>('DATABASE_URL') }) });
   }
 
+  async checkReadiness(): Promise<void> {
+    await this.$transaction(async (tx) => {
+      await tx.$executeRaw`SET LOCAL statement_timeout = 1000`;
+      await tx.$queryRaw`SELECT 1`;
+    }, { maxWait: 1000, timeout: 2000 });
+  }
+
   async onModuleInit(): Promise<void> {
     await this.$connect();
   }

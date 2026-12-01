@@ -30,7 +30,7 @@ Write the review in English; keep LEARNING NOTES short and clear.
   (`passwordHash`, tokens, stack traces) in responses or logs, secrets only from env, no SQL/command injection.
 - **Service boundaries:** no access to another service's DB, shared types only from `packages/contracts`, contracts not broken.
 - **Queues:** idempotent handlers, retries, `jobId`, what happens on a crash midway.
-- **Observability** (from feature 008): important new behavior has metrics; from 009 — logs with `requestId`, no PII.
+- **Observability** (from feature 011): important new behavior has metrics; from 012 — logs with `requestId`, no PII.
 - **Tests:** test behavior, not implementation; no empty or always-green tests; integration tests on a real DB.
 - **Quality:** readability, no dead code or `any`, naming, matches the surrounding style, `.env.example` updated, English only.
 

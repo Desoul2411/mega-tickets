@@ -58,6 +58,12 @@ Every AC must have a test or be explicitly marked manual in `spec.md`. Prefer re
 
 List exact runnable build/lint/test commands, functional verification steps, env/dependency changes, migrations and rollout ordering. Note commands not yet available and any prerequisites explicitly.
 
+### Deployment and operations
+
+Identify affected services and shared-package dependents, image/build changes, configuration and secret changes, and target environments. Define backward-compatible migration ordering and serialization, compatibility with the previous release, liveness/readiness checks, safe smoke tests, and how to restore a previous image without assuming database rollback. Once staging exists, specify a post-merge staging gate and its evidence for runtime-affecting features, separate from pre-merge verification/review/commit approval; otherwise record the prerequisite explicitly. Promote the same tested image digest between environments. Record when these items are not applicable, including documentation-only changes.
+
+For gRPC changes, define `.proto` compatibility, generated transport types versus Zod validation, metadata/authentication, deadlines, cancellation, retry/idempotency rules, error mapping and RPC integration tests. OpenAPI covers actual HTTP endpoints only.
+
 ## 11. Trade-offs, risks and alternatives
 
 | Decision | Selected option and rationale | Rejected alternative | Risk / mitigation |

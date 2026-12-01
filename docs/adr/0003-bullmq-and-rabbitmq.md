@@ -13,7 +13,7 @@ There are two different kinds of asynchronous work:
 
 - BullMQ + Redis for (1): retries with backoff, delays, cron (`upsertJobScheduler`), priorities, deduplication by `jobId`.
 - RabbitMQ for (2): pub/sub via exchanges, one queue per subscriber, DLQ.
-- Events are published to RabbitMQ through a transactional outbox.
+- Events are published to RabbitMQ through a transactional outbox. The booking saga continues to coordinate through RabbitMQ. Synchronous gateway calls use gRPC as defined in the [gateway transport decision](0007-grpc-gateway.md).
 
 ## Alternatives
 

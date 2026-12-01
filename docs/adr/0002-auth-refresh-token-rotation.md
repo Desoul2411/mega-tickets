@@ -16,12 +16,12 @@ Services need stateless request verification, and we need to be able to revoke s
 ### Browser authentication
 
 - The public site uses one HTTPS origin. Page requests go to Next.js and `/api/*` requests go to the NestJS API gateway.
-- The gateway owns the browser authentication endpoints under `/api/auth/*`. It calls the internal JSON API of `auth-service`, which issues tokens and manages refresh families.
-- The gateway forwards access JWTs as bearer tokens on authenticated requests to Catalog, Booking, and Payment. It sends refresh tokens only to the auth service.
-- Internal services derive user identity from a verified access JWT. Client-supplied identity headers are untrusted. Each service enforces the roles and resource-level permissions required by its operations.
+- The gateway owns the browser authentication endpoints under `/api/auth/*`. It calls Auth over gRPC to issue tokens and manage refresh families. The existing direct Auth HTTP API stays available to local clients. [Gateway transport decision](0007-grpc-gateway.md)
+- The gateway forwards the access JWT as bearer metadata on protected RPCs to Auth, Catalog, Booking and Payment. It sends refresh tokens only to the auth service.
+- Internal services extract the token from RPC metadata and derive identity by verifying the JWT locally. Client-supplied identity headers are untrusted. Each service enforces the roles and resource-level permissions required by its operations.
 - On successful registration or login, the gateway sets both tokens with `Set-Cookie`. It replaces both cookies after a successful refresh and clears them on logout while requesting revocation of the current refresh family. Browser JSON responses omit token values.
 - Both cookies use `HttpOnly`, `Secure`, and `SameSite=Lax` with no `Domain` attribute. The gateway validates the request origin against the configured public origin for browser requests that change state.
-- Feature 005 introduces the gateway routes under `/api/*`. Feature 014 adds the browser cookie flow to the gateway and includes automated tests for login, CSRF rejection, concurrent refresh across tabs, and logout with cookie clearing and session revocation.
+- Feature 008 introduces the gateway routes under `/api/*`. Feature 017 adds the browser cookie flow to the gateway and includes automated tests for login, CSRF rejection, concurrent refresh across tabs, and logout with cookie clearing and session revocation.
 
 ## Alternatives
 

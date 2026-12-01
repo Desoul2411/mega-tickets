@@ -1,6 +1,6 @@
 # 002: Auth background jobs design
 
-**Owner-approved design.** The [approved specification](./spec.md) covers AC-1 through AC-6. The existing auth service owns registration, refresh families and the only database touched by this feature. This design extends it with two BullMQ queues and a PostgreSQL record for each welcome email. The local environment gains Redis 7 and Mailpit. Feature 013 owns notification-service and RabbitMQ.
+**Owner-approved design.** The [approved specification](./spec.md) covers AC-1 through AC-6. The existing auth service owns registration, refresh families and the only database touched by this feature. This design extends it with two BullMQ queues and a PostgreSQL record for each welcome email. The local environment gains Redis 7 and Mailpit. Feature 016 owns notification-service and RabbitMQ.
 
 ## Request and job flow
 

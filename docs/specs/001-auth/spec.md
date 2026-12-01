@@ -19,7 +19,7 @@ Let a buyer register once, sign in on multiple devices, renew a session, view th
 
 ## Non-goals
 
-BullMQ jobs and welcome email belong to feature 002. Feature 006 introduces catalog-service, restricts event creation to admins and provides public event reads. Gateway integration, frontend cookies, password reset, asymmetric keys, JWKS, a role-management UI and venue/seat management are outside this feature.
+BullMQ jobs and welcome email belong to feature 002. Feature 009 introduces catalog-service, restricts event creation to admins and provides public event reads. Gateway integration, frontend cookies, password reset, asymmetric keys, JWKS, a role-management UI and venue/seat management are outside this feature.
 
 ## User stories
 

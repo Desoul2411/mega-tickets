@@ -7,7 +7,7 @@ paths:
 
 - App Router. Server Components by default; `'use client'` only for interactivity (seat selection, timer, stateful forms).
 - Catalog data — `fetch` in Server Components; mutations — Server Actions or Route Handlers.
-- The browser talks only to web; web talks to the gateway on the server (before feature 005 — directly to services via env URLs). Internal URLs never reach the client bundle (no `NEXT_PUBLIC_`).
+- Browser pages use Next.js and browser API calls use the same-origin gateway `/api/*` routes. Server Components and server-side actions call the gateway through its configured address. Before feature 008, local server-side code may call the existing Auth HTTP API directly. Internal service and gRPC addresses never reach the client bundle (no `NEXT_PUBLIC_`).
 - Tokens only in httpOnly Secure SameSite cookies; never in localStorage/sessionStorage/client state.
 - API types come from `@mega/contracts`; no hand-duplicated interfaces.
 - Loading and error states: `loading.tsx`, `error.tsx`, `not-found.tsx`.

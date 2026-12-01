@@ -18,4 +18,4 @@ paths:
 - Logging: `new Logger(ClassName.name)`; never log PII or secrets.
 - Every service: `GET /health`, `app.enableShutdownHooks()`, port from `PORT`.
 - Dependencies via DI (constructor), no `new` for services. Global modules: only Prisma and Config.
-- Calls to other services — HTTP client with a timeout, or events; never connect to another service's DB.
+- Gateway-to-service synchronous calls use gRPC with explicit deadlines, verified JWT metadata and RPC-aware error handling (ADR-0007). RabbitMQ remains the transport for integration events and saga steps. Never connect to another service's DB. Existing Auth HTTP endpoints remain until an approved migration changes them; HTTP filters/guards cannot be assumed to handle RPC contexts.

@@ -4,7 +4,7 @@
 
 ## Architecture and data flow
 
-Clients call a thin Nest controller on port 3001. A shared validation pipe passes parsed request bodies into the auth service. Prisma owns all writes to auth_db. Auth-service signs access tokens with the configured HS256 key. The shared guard verifies signature, expiry and claims locally. The auth-service uses the verified subject to read the current account for GET /auth/me. Future consumers import the same guards and supply their signing-key configuration through Nest dependency injection. Catalog integration belongs to feature 006. Each device has its own refresh family in PostgreSQL so that consumption and revocation persist across requests and application replicas.
+Clients call a thin Nest controller on port 3001. A shared validation pipe passes parsed request bodies into the auth service. Prisma owns all writes to auth_db. Auth-service signs access tokens with the configured HS256 key. The shared guard verifies signature, expiry and claims locally. The auth-service uses the verified subject to read the current account for GET /auth/me. Future consumers import the same guards and supply their signing-key configuration through Nest dependency injection. Catalog integration belongs to feature 009. Each device has its own refresh family in PostgreSQL so that consumption and revocation persist across requests and application replicas.
 
 ~~~mermaid
 sequenceDiagram

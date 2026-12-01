@@ -1,5 +1,5 @@
 ---
-id: "004"
+id: "007"
 slug: swagger
 title: Auth-service OpenAPI and Swagger UI
 status: planned
@@ -7,13 +7,15 @@ services: [auth-service, contracts]
 created: 2026-11-30
 ---
 
-# 004: Auth-service OpenAPI and Swagger UI
+# 007: Auth-service OpenAPI and Swagger UI
 
 ## Context
 
 The implemented auth-service exposes registration, login, refresh, logout, current-account and health endpoints without interactive API documentation. The [PRD](../../PRD.md) requires a locally usable authentication flow. Swagger UI should make that flow discoverable and executable without manually assembling requests. Shared Zod contracts remain the source of truth, following the [architecture](../../ARCHITECTURE.md).
 
-Approved execution order: after user profile (003), before API gateway (005), so the initial documentation also covers the approved profile API. The owner approved this scope and sequence on 2026-11-30.
+Approved execution order: after user profile (006), before API gateway (008), so the initial documentation also covers the approved profile API. The owner approved this scope and sequence on 2026-11-30.
+
+ADR-0007 introduces gateway-to-service gRPC in feature 008. This feature still documents the existing Auth HTTP API, including profile and health probes. Feature 008 adds RPC adapters without silently removing that HTTP interface. The gateway documents its public REST facade separately; `.proto` contracts describe internal RPC methods. Retiring or changing Auth HTTP endpoints requires an explicitly approved migration.
 
 ## Goals
 
@@ -59,7 +61,7 @@ Explain the distinction between an OpenAPI document and Swagger UI, why TypeScri
 ## Open questions
 
 None for requirements: the owner approved the scope, local URLs, configuration defaults and execution order on 2026-11-30.
-The owner approved design.md, tasks.md and adding @nestjs/swagger@12.1.3 to auth-service on 2026-11-30. Implementation remains sequenced after 003, including the post-profile inventory gate in T001.
+The owner approved design.md, tasks.md and adding @nestjs/swagger@12.1.3 to auth-service on 2026-11-30. Implementation remains sequenced after 006, including the post-profile inventory gate in T001.
 
 ## References
 

@@ -1,5 +1,5 @@
 ---
-id: "003"
+id: "006"
 slug: user-profile
 title: User profile
 status: draft
@@ -7,13 +7,13 @@ services: [auth-service, contracts]
 created: 2026-11-30
 ---
 
-# 003: User profile
+# 006: User profile
 
 ## Context
 
 Feature 001 provides account identity and authentication but stores no personal profile details. The owner requested a first name, surname and phone number. This extends the buyer account described in the [PRD](../../PRD.md). The proposed scope keeps profile ownership in auth-service; a separate user-service is not required for these fields.
 
-The owner scheduled this as the next feature after 002, before API gateway (005). The owner renumbered this feature to 003 on 2026-11-30 to match execution order.
+The owner scheduled this after early CI, container packaging and staging (003–005), before Auth Swagger (007) and API gateway (008). Feature numbering was updated on 2026-12-01; the profile requirements remain draft.
 
 ## Goals
 

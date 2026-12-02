@@ -1,0 +1,54 @@
+name: Baseline CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baseline-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Workspace verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: false
+      - name: Show tool versions
+        run: |
+          node --version
+          pnpm --version
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check dependency inputs
+        run: git diff --exit-code -- package.json ':(glob)**/package.json' pnpm-lock.yaml pnpm-workspace.yaml
+      - name: Check workflow policy
+        run: node --test scripts/test-ci.mjs
+      - name: Lint
+        run: pnpm lint
+      - name: Build
+        run: pnpm build
+      - name: Unit tests
+        run: TURBO_FORCE=true pnpm test
+      - name: Check Docker
+        run: docker info --format '{{.ServerVersion}}'
+      - name: Auth integration tests
+        run: pnpm --filter @mega/auth-service test:e2e

@@ -8,7 +8,7 @@ Features without a spec are marked `—`; the spec is created with `/spec-new` w
 | 000 | Monorepo scaffold | 1. Scaffold | [000-monorepo-scaffold](specs/000-monorepo-scaffold/spec.md) | done |
 | 001 | Authentication, JWT guards and roles | 2. Auth | [001-auth](specs/001-auth/spec.md) | done |
 | 002 | BullMQ background jobs (welcome email, token cleanup) | 2. Auth | [002-auth-background-jobs](specs/002-auth-background-jobs/spec.md) | done |
-| 003 | Baseline CI: lint, typecheck/build, unit and container-backed tests on PRs | 3. Early delivery | — | — |
+| 003 | Baseline CI: lint, typecheck/build, unit and container-backed tests on PRs | 3. Early delivery | [003-baseline-ci](specs/003-baseline-ci/spec.md) | implemented |
 | 004 | Auth container image, registry publication and native Argon2 runtime verification | 3. Early delivery | — | — |
 | 005 | VPS Compose staging: migrations, automatic deployment, readiness and smoke tests | 3. Early delivery | — | — |
 | 006 | User profile: first name, surname and phone number | 4. Profile and API | [006-user-profile](specs/006-user-profile/spec.md) | draft |

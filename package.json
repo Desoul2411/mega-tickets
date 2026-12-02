@@ -12,6 +12,7 @@
     "test": "turbo run test"
   },
   "devDependencies": {
-    "turbo": "^2.11.13"
+    "turbo": "^2.11.13",
+    "yaml": "2.9.1"
   }
 }

@@ -74,3 +74,26 @@ Production promotion uses the same tested image digests and a separate authorize
 - [ ] Owner approved exact commit and commit exists; owner handles push
 
 Language: English in the repository, Russian conversation with owner.
+
+## Baseline CI
+
+The `Baseline CI` workflow runs the `Workspace verification` job for pull requests targeting `main` and pushes to `main`, including documentation-only changes. It uses Node from `.nvmrc` (currently 26) and pnpm from the root `packageManager` field. The runner restores no cross-run cache. Unit tests use `TURBO_FORCE=true` so they execute afresh.
+
+To reproduce the required checks from the repository root, use the declared Node and pnpm versions and a running Docker daemon:
+
+```sh
+node --version
+pnpm --version
+pnpm install --frozen-lockfile
+git diff --exit-code -- package.json ':(glob)**/package.json' pnpm-lock.yaml pnpm-workspace.yaml
+node --test scripts/test-ci.mjs
+pnpm lint
+pnpm build
+TURBO_FORCE=true pnpm test
+docker info --format '{{.ServerVersion}}'
+pnpm --filter @mega/auth-service test:e2e
+```
+
+The direct auth suite uses disposable PostgreSQL and Redis containers and local SMTP fixtures with generated credentials; it does not require a developer `.env` or external service secrets. The tracked-input diff check assumes a clean checkout, as on the CI runner. When changing workspace discovery, root task configuration or the scaffold script, separately run `node --test scripts/test-scaffold.mjs`; it is not a mandatory CI step.
+
+Hosted evidence is separate from local checks. After the owner pushes an eligible disposable PR, record the failed `Baseline CI` / `Workspace verification` run and failed step for a controlled test failure, then record the corrected green revision and run URL (AC-6). After the owner authorizes and performs the merge, record the distinct successful main-push run URL, revision and conclusion and compare its steps to these commands (AC-7). Both hosted criteria remain pending until those runs occur.

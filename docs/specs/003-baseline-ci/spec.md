@@ -2,7 +2,7 @@
 id: "003"
 slug: baseline-ci
 title: Baseline CI on GitHub Actions
-status: implemented
+status: done
 services: [auth-service, common, contracts]
 created: 2026-12-02
 ---
@@ -39,12 +39,13 @@ Container image publication, deployments, production credentials, gRPC implement
 - **AC-3 (FR-3, FR-7).** CI runs `pnpm lint`, `pnpm build` and `pnpm test`. A workflow check confirms fresh test execution even on cache hits and no mandatory scaffold-regression step. The existing scaffold script is preserved, and contributor instructions describe its separate local use for monorepo configuration changes.
 - **AC-4 (FR-3, FR-4).** CI directly runs `pnpm --filter @mega/auth-service test:e2e` in full. Existing suites exercise PostgreSQL migrations, Argon2 login, Redis-backed jobs and local SMTP. The runner needs neither a developer `.env` nor external service credentials.
 - **AC-5 (FR-5, FR-6).** Automated workflow checks verify that required install/test steps propagate failure, permissions are read-only, the PR workflow references no secrets or privileged triggers, and cache configuration follows FR-6.
-- **AC-6 (FR-1, FR-5, FR-7, manual hosted).** In an owner-pushed disposable PR targeting main, a controlled failing test produces a failed check with the failing step visible. A corrected revision passes under the documented check names. Record the PR run links, revisions and conclusions; the failing revision stays off main.
-- **AC-7 (FR-1, FR-7, manual hosted).** After an owner-authorized merge, the push to main starts a distinct successful run for the merged revision. Record its link, revision and conclusion, and confirm the documented local commands correspond to the hosted checks.
+- **AC-6 (FR-1, FR-5, FR-7, waived by owner on 2026-12-02).** The controlled failing/corrected hosted PR exercise is not required. The owner declined it as unnecessary overhead and requested recording the waiver with feature 004. It was not performed or counted as passed. Local negative workflow-policy and frozen-lockfile tests remain required and passed.
+- **AC-7 (FR-1, FR-7, manual hosted).** After an owner-authorized merge, the push to main starts a distinct successful run for the merged revision. Record the revision, conclusion and evidence source (run URL or explicit owner confirmation), and confirm the documented local commands correspond to the hosted checks.
+
 
 ## Verification and delivery
 
-Local workflow checks and command results support review before the owner pushes. AC-6 requires Actions to be enabled and the PR run permitted by repository settings. AC-7 requires the later main push. Pending hosted evidence does not block an authorized commit or merge; keep the feature at `implemented` until both hosted criteria are verified. This milestone adds CI only. Staging delivery begins in a later feature.
+Local workflow checks and command results support review before the owner pushes. The owner waived AC-6 and confirmed that Workspace verification passed after merging PR #5 and updating main at 6f74f52376f12b2a648b6d5ca9655cd083a5fb1c (AC-7). This is owner-reported manual evidence, not an independently retrieved Actions result; no direct run URL was supplied. Implementation b4b3631 is committed and merged in 6f74f52. This milestone adds CI only. Staging delivery begins in a later feature.
 
 ## Learning focus
 

@@ -35,6 +35,81 @@ From another terminal, check liveness.
 curl --fail --silent http://localhost:3001/health
 ```
 
+
+## Release image and migrations
+
+The release image targets `linux/amd64` and requires Docker Buildx plus an amd64 Docker engine or emulation. Build from the repository root. The full revision is embedded in the `org.opencontainers.image.revision` label; a local build with working-tree changes is not evidence of a clean release revision. No database, developer environment file, host dependency tree or runtime secret is needed for this build.
+
+```sh
+REVISION="$(git rev-parse HEAD)"
+docker buildx build --load --platform linux/amd64 --provenance=false \
+  --build-arg REVISION="$REVISION" -f apps/auth-service/Dockerfile \
+  -t "mega-auth:$REVISION" .
+```
+
+The following disposable example starts a fresh PostgreSQL 16 database on an isolated network, applies the image's committed migrations, and starts the service. Run it in the same shell as the build. It uses generated local-only credentials and a unique resource prefix; it does not read an `.env` file. The published image uses the same migration and server entry points.
+
+```sh
+AUTH_TEST_ID="auth-demo-$(node -e "process.stdout.write(require('node:crypto').randomBytes(6).toString('hex'))")"
+AUTH_TEST_PASSWORD="$(node -e "process.stdout.write(require('node:crypto').randomBytes(20).toString('hex'))")"
+AUTH_TEST_KEY="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))")"
+AUTH_TEST_URL="postgresql://smoke:${AUTH_TEST_PASSWORD}@${AUTH_TEST_ID}-db:5432/smoke"
+docker network create "$AUTH_TEST_ID"
+docker volume create "$AUTH_TEST_ID"
+docker run -d --name "${AUTH_TEST_ID}-db" --network "$AUTH_TEST_ID" \
+  -e POSTGRES_USER=smoke -e "POSTGRES_PASSWORD=$AUTH_TEST_PASSWORD" -e POSTGRES_DB=smoke \
+  -v "$AUTH_TEST_ID:/var/lib/postgresql/data" postgres:16
+for attempt in $(seq 1 60); do
+  if docker exec "${AUTH_TEST_ID}-db" pg_isready -U smoke -d smoke >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+docker exec "${AUTH_TEST_ID}-db" pg_isready -U smoke -d smoke
+docker run --rm --platform linux/amd64 --network "$AUTH_TEST_ID" \
+  -e "DATABASE_URL=$AUTH_TEST_URL" "mega-auth:$REVISION" \
+  node node_modules/prisma/build/index.js migrate deploy
+docker run -d --name "${AUTH_TEST_ID}-auth" --network "$AUTH_TEST_ID" \
+  -p 127.0.0.1::3001 -e "DATABASE_URL=$AUTH_TEST_URL" \
+  -e "JWT_ACCESS_SECRET=$AUTH_TEST_KEY" -e AUTH_JOBS_ENABLED=false "mega-auth:$REVISION"
+AUTH_TEST_PORT="$(docker port "${AUTH_TEST_ID}-auth" 3001/tcp | sed -n 's/^127.0.0.1://p')"
+for attempt in $(seq 1 60); do
+  if curl --fail --silent "http://127.0.0.1:$AUTH_TEST_PORT/health/ready" >/dev/null; then break; fi
+  sleep 1
+done
+curl --fail --silent "http://127.0.0.1:$AUTH_TEST_PORT/health/ready"
+```
+
+Apply migrations explicitly before starting or updating the service; neither the build nor server startup runs them. The migration command is safe to repeat on an already migrated database. At runtime provide `DATABASE_URL` and `JWT_ACCESS_SECRET` (canonical base64 for at least 32 bytes). `PORT` defaults to 3001; if changed, also update the container port mapping. `AUTH_JOBS_ENABLED` defaults to `false`. For enabled jobs, provide the Redis and SMTP settings in the table below; their hosts must be reachable from the container network. Keep runtime credentials environment-specific and out of build arguments.
+
+Remove only the resources created by this example when finished:
+
+```sh
+docker rm -f "${AUTH_TEST_ID}-auth" "${AUTH_TEST_ID}-db"
+docker network rm "$AUTH_TEST_ID"
+docker volume rm "$AUTH_TEST_ID"
+```
+
+For the complete local release smoke test, run this against the already built image. It creates and cleans its own disposable PostgreSQL, Redis and Mailpit resources and checks migrations twice, authentication, outage recovery, email delivery, image contents and shutdown. It does not rebuild the service image or require an external mail service.
+
+```sh
+node scripts/test-auth-image.mjs "mega-auth:$REVISION"
+```
+
+## Private GHCR publication and retrieval
+
+The release repository is `ghcr.io/desoul2411/mega-tickets/auth-service`. The owner must confirm repository Actions permissions permit package writes, link the package to this repository, and grant intended consumers package read access. Initial package visibility is private; do not make it public as part of this workflow. On a trusted push to `main`, GitHub Actions runs workspace verification and image smoke, then uses Docker CLI to publish the tested image with the publication job's scoped `GITHUB_TOKEN`. Publishing needs no personal access token or manual `docker push`. Pull requests have read-only permissions and do not publish.
+
+A successful main run records the full revision, `sha-<full-revision>` tag, `linux/amd64`, smoke outcome and pullable manifest digest in its summary. The image archive checksum verifies transfer bytes between jobs. The local engine's image ID binds the smoke test to the saved image within the build job and can differ between Docker stores. The registry manifest digest identifies the pullable release.
+
+An authorized private-package reader can authenticate with an existing read-only registry credential, then pull by the digest recorded in that run. Replace placeholders without placing a credential in a shell command or repository file:
+
+```sh
+printf '%s' "$GHCR_READ_TOKEN" | docker login ghcr.io --username "$GHCR_USERNAME" --password-stdin
+docker pull --platform linux/amd64 ghcr.io/desoul2411/mega-tickets/auth-service@sha256:<manifest-digest>
+node scripts/test-auth-image.mjs ghcr.io/desoul2411/mega-tickets/auth-service@sha256:<manifest-digest>
+```
+
+Use the matching revision of this repository for the smoke script. The per-revision publication group serializes this workflow's writers. A later verified run for the same revision can update its SHA tag, so retain the digest reference from the run whose image you intend to deploy or roll back to. Hosted PR/main run links and a digest pull remain separate evidence after the owner pushes and merges.
+
 ## HTTP API
 
 All request bodies use JSON. Registration validates case-insensitive email and a password of 8–128 Unicode code points comprising letters and decimal digits, with at least one of each.

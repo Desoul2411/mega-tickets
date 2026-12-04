@@ -59,12 +59,12 @@ Named steps and GitHub check conclusions provide diagnostics. Record workflow UR
 | AC-3 | Parsed commands and fresh workspace tests; local scaffold instructions in docs/WORKFLOW.md |
 | AC-4 | Direct full auth e2e output on Docker, including existing database, queue, SMTP and credential checks |
 | AC-5 | Structured workflow assertions for setup, permission scope, secrets, cache choices and failure propagation; controlled hosted failure also demonstrates propagation |
-| AC-6 | Manual PR failure followed by corrected green run, H001 |
+| AC-6 | Hosted negative PR exercise waived by the owner on 2026-12-02; not performed |
 | AC-7 | Manual distinct green main run following authorized merge, H002 |
 
 ## 10. Rollout and rollback
 
-Pre-merge verification, independent review and owner approval of the exact diff precede the owner's push. Hosted evidence is recorded after the corresponding events. Keep 003 at `implemented` until AC-6/7 pass; a hosted defect reopens rework and review. Roll back by reviewing a change to the workflow and its policy test together. No application deployment, branch-protection settings or staging gate belongs to this milestone.
+Pre-merge verification, independent review and owner approval of the exact diff precede the owner's push. Hosted evidence is recorded after the corresponding events. Keep 003 at `implemented` until required hosted criteria are satisfied; the owner waived AC-6 and explicitly confirmed the successful main check for AC-7 on 2026-12-02; a hosted defect reopens rework and review. Roll back by reviewing a change to the workflow and its policy test together. No application deployment, branch-protection settings or staging gate belongs to this milestone.
 
 ## 11. Trade-offs
 

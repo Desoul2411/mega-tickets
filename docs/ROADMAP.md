@@ -8,8 +8,8 @@ Features without a spec are marked `—`; the spec is created with `/spec-new` w
 | 000 | Monorepo scaffold | 1. Scaffold | [000-monorepo-scaffold](specs/000-monorepo-scaffold/spec.md) | done |
 | 001 | Authentication, JWT guards and roles | 2. Auth | [001-auth](specs/001-auth/spec.md) | done |
 | 002 | BullMQ background jobs (welcome email, token cleanup) | 2. Auth | [002-auth-background-jobs](specs/002-auth-background-jobs/spec.md) | done |
-| 003 | Baseline CI: lint, typecheck/build, unit and container-backed tests on PRs | 3. Early delivery | [003-baseline-ci](specs/003-baseline-ci/spec.md) | implemented |
-| 004 | Auth container image, registry publication and native Argon2 runtime verification | 3. Early delivery | — | — |
+| 003 | Baseline CI: lint, typecheck/build, unit and container-backed tests on PRs | 3. Early delivery | [003-baseline-ci](specs/003-baseline-ci/spec.md) | done |
+| 004 | Auth container image, registry publication and native Argon2 runtime verification | 3. Early delivery | [004-auth-container-image](specs/004-auth-container-image/spec.md) | implemented |
 | 005 | VPS Compose staging: migrations, automatic deployment, readiness and smoke tests | 3. Early delivery | — | — |
 | 006 | User profile: first name, surname and phone number | 4. Profile and API | [006-user-profile](specs/006-user-profile/spec.md) | draft |
 | 007 | Auth-service OpenAPI and Swagger UI | 4. Profile and API (after 006, before 008) | [007-swagger](specs/007-swagger/spec.md) | planned |
@@ -38,7 +38,7 @@ Build once: identify images by commit SHA and record immutable digests. Promote 
 
 The initial staging scope includes Auth, its PostgreSQL and Redis dependencies, isolated development mail capture, persistent data and backups, HTTPS, secret management and a reproducible deployment procedure. Expose only intended HTTP routes; database, queue and mail administration ports stay private. Docker Compose health checks alone do not implement traffic routing, automatic restarts on unhealthy status or rolling updates. Service health probes are already implemented; image packaging, CI and staging remain future work.
 
-Staging VPS provider, registry (GHCR is a candidate), domain, secret storage and repository release-approval capabilities must be selected during their concrete specs/designs. No hosting purchase, cloud resource creation, image publication or deployment is authorized by this roadmap update. Kubernetes and selective multi-service CD remain later stages. See [ADR-0008](adr/0008-early-continuous-delivery.md).
+The owner selected GHCR for feature 004. Package visibility and registry access configuration, staging VPS provider, domain, secret storage and repository release-approval capabilities must be defined during their concrete specs/designs. No hosting purchase, cloud resource creation, image publication or deployment is authorized by this roadmap update. Kubernetes and selective multi-service CD remain later stages. See [ADR-0008](adr/0008-early-continuous-delivery.md).
 
 ## API documentation across services
 

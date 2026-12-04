@@ -86,7 +86,7 @@ node --version
 pnpm --version
 pnpm install --frozen-lockfile
 git diff --exit-code -- package.json ':(glob)**/package.json' pnpm-lock.yaml pnpm-workspace.yaml
-node --test scripts/test-ci.mjs
+node --test scripts/test-ci.mjs scripts/test-auth-image-audit.mjs scripts/test-auth-image-diagnostics.mjs
 pnpm lint
 pnpm build
 TURBO_FORCE=true pnpm test
@@ -96,4 +96,4 @@ pnpm --filter @mega/auth-service test:e2e
 
 The direct auth suite uses disposable PostgreSQL and Redis containers and local SMTP fixtures with generated credentials; it does not require a developer `.env` or external service secrets. The tracked-input diff check assumes a clean checkout, as on the CI runner. When changing workspace discovery, root task configuration or the scaffold script, separately run `node --test scripts/test-scaffold.mjs`; it is not a mandatory CI step.
 
-Hosted evidence is separate from local checks. After the owner pushes an eligible disposable PR, record the failed `Baseline CI` / `Workspace verification` run and failed step for a controlled test failure, then record the corrected green revision and run URL (AC-6). After the owner authorizes and performs the merge, record the distinct successful main-push run URL, revision and conclusion and compare its steps to these commands (AC-7). Both hosted criteria remain pending until those runs occur.
+Hosted evidence is separate from local checks. For feature 003, the owner waived the controlled failing/corrected hosted PR exercise (AC-6) on 2026-12-02; it was not counted as passed. The owner confirmed successful Workspace verification on main after PR #5 at 6f74f52 (AC-7). Record evidence as a run URL or explicit owner confirmation with the revision and conclusion; do not present owner-reported results as independently fetched results. Local negative policy and frozen-lockfile tests remain mandatory.

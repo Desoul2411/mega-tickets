@@ -32,6 +32,7 @@ Planner and Reviewer: GPT-6.2-Astra, medium. Implementer: GPT-6.1-Terra, medium.
 - Each service owns its Prisma schema/DB. Migrations must be backward compatible. No cross-service DB reads.
 - Bugs get a failing reproduction test before fixes. Every spec AC needs a test unless explicitly manual.
 - When planning verification, map acceptance criteria to existing tests first. Reuse or extend existing suites, fixtures, and CI artifacts where they provide the required evidence. Add a test only for an uncovered criterion or a concrete regression risk, and record what it uniquely verifies in `tasks.md`. Prefer the smallest reliable check. Use one integration scenario for related behaviors when it covers them reliably. Avoid duplicate coverage across test layers, duplicate CI builds, and broad failure matrices without a distinct risk for each case.
+- Keep verification output concise. Record the command, exit status, test counts, and relevant sanitized failure excerpts. Reuse passing evidence for the same revision and inputs, and rerun checks affected by a fix. Give required subagents focused paths, acceptance criteria, and recorded evidence. Focus repeat review on the fix, affected boundaries, and new evidence.
 - No package installation or new dependency without owner approval.
 - Repository files/commit messages English; discussion in Russian.
 

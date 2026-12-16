@@ -1,0 +1,16 @@
+[Unit]
+Description=MegaTickets staging PostgreSQL encrypted backup
+Wants=network-online.target
+After=network-online.target docker.service
+# Keep four full attempts in one window and allow the next daily timer run.
+StartLimitIntervalSec=20h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/mega-staging/backup.env
+ExecStart=/bin/bash /opt/mega-staging/backup.sh
+Restart=on-failure
+RestartSec=5min
+TimeoutStartSec=1h
+UMask=0077

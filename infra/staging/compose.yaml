@@ -1,0 +1,101 @@
+name: mega-staging
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    # postgres:16 (16.16), linux/amd64
+    image: postgres@sha256:e8a7960781a4aeb21928aa4565124f0e469bd27e0bcc4321d8b9102145312f84
+    platform: linux/amd64
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the PostgreSQL bootstrap password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [backend]
+    restart: unless-stopped
+    logging: *default-logging
+
+  redis:
+    # redis:7 (7.4.12), linux/amd64
+    image: redis@sha256:db5f4f7bb77caf012de2902f3b4667ff020a9e6b67e4216a027b58f72ba90eb4
+    platform: linux/amd64
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    networks: [backend]
+    restart: unless-stopped
+    logging: *default-logging
+
+  mailpit:
+    # axllent/mailpit:v1.34.0, linux/amd64
+    image: axllent/mailpit@sha256:5040a9c533087d25dcb8f2ac748f45c9be5f7bc1d9fe5b860afb9597a2471d57
+    platform: linux/amd64
+    ports:
+      - "127.0.0.1:8025:8025"
+    # A non-internal bridge is required for Docker to publish the loopback UI port.
+    networks: [backend, mail-admin]
+    restart: unless-stopped
+    logging: *default-logging
+
+  auth:
+    image: ${AUTH_IMAGE:?Set the immutable Auth image reference}
+    platform: linux/amd64
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set the Auth database URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set the Auth signing key}
+      PORT: "3001"
+      AUTH_JOBS_ENABLED: "true"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: ${SMTP_FROM:?Set the staging sender address}
+    networks: [frontend, backend]
+    restart: unless-stopped
+    logging: *default-logging
+
+  migrate:
+    image: ${AUTH_IMAGE:?Set the immutable Auth image reference}
+    platform: linux/amd64
+    profiles: [migration]
+    command: ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set the Auth database URL}
+    networks: [backend]
+    restart: "no"
+    logging: *default-logging
+
+  caddy:
+    # caddy:2 (2.11.9-alpine), linux/amd64
+    image: caddy@sha256:fc9cbc100585871d18d4e451cca7021785c90a7006087427ae5ceb3e4efe6424
+    platform: linux/amd64
+    environment:
+      STAGING_HOST: ${STAGING_HOST:?Set the staging hostname}
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CADDY_CLIENT_CA_FILE:?Set the client CA certificate path}:/etc/caddy/client-ca.pem:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [frontend]
+    restart: unless-stopped
+    logging: *default-logging
+
+networks:
+  frontend:
+  mail-admin:
+  backend:
+    internal: true
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

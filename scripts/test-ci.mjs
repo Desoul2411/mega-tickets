@@ -26,8 +26,8 @@ function assertPolicy(workflow) {
     assert.ok(!workflow.on[event].paths && !workflow.on[event]['paths-ignore']);
   }
   assert.deepEqual(workflow.permissions, { contents: 'read' });
-  const { verify, image, publish } = workflow.jobs;
-  assert.ok(verify && image && publish);
+  const { verify, image, publish, 'validate-staging': validate, 'deploy-staging': deploy } = workflow.jobs;
+  assert.ok(verify && image && publish && validate && deploy);
   for (const job of [verify, image]) {
     assert.ok(!job.if && !job['continue-on-error']);
   }
@@ -37,7 +37,7 @@ function assertPolicy(workflow) {
     const permissions = job.permissions ?? workflow.permissions;
     assert.ok(permissions && typeof permissions === 'object');
     assert.ok(Object.values(permissions).every((permission) => permission === 'read' || permission === 'none'));
-    assert.doesNotMatch(JSON.stringify(job), /\$\{\{\s*secrets\./i);
+    if (name !== 'deploy-staging') assert.doesNotMatch(JSON.stringify(job), /\$\{\{\s*secrets\./i);
   }
   for (const job of Object.values(workflow.jobs)) {
     for (const item of job.steps) {
@@ -58,13 +58,16 @@ function assertPolicy(workflow) {
 
   const build = requireRun(image, /docker buildx build/);
   const smoke = requireRun(image, /node scripts\/test-auth-image\.mjs/);
+  const staging = requireRun(image, /node --test scripts\/test-staging-compose\.mjs/);
   const archive = step(image, /docker save/);
   assert.ok(build.id && archive.id);
-  assert.ok(image.steps.indexOf(build) < image.steps.indexOf(smoke) && image.steps.indexOf(smoke) < image.steps.indexOf(archive));
+  assert.ok(image.steps.indexOf(build) < image.steps.indexOf(smoke) && image.steps.indexOf(smoke) < image.steps.indexOf(staging) && image.steps.indexOf(staging) < image.steps.indexOf(archive));
+  assert.equal(image.steps.filter((item) => /docker buildx build/.test(item.run ?? '')).length, 1);
   assert.match(build.run, /docker image inspect[^\n]*\{\{\.Id\}\}/);
   assert.match(build.run, /imageId=\$image_id/);
   const selected = `\${{ steps.${build.id}.outputs.imageId }}`;
   assert.equal(smoke.env?.SMOKED_IMAGE_ID, selected);
+  assert.equal(staging.env?.STAGING_TEST_IMAGE, selected);
   assert.match(smoke.run, /test-auth-image\.mjs "\$SMOKED_IMAGE_ID"/);
   assert.equal(archive.env?.SMOKED_IMAGE_ID, selected);
   const saveAt = archive.run.indexOf('docker save');
@@ -99,8 +102,44 @@ function assertPolicy(workflow) {
   assert.match(publishStep.run, /imagetools inspect "\$release"/);
   assert.match(publishStep.run, /\^sha256:\[0-9a-f\]\{64\}\$/);
   assert.match(publishStep.run, /GITHUB_STEP_SUMMARY/);
+  assert.equal(publish.outputs.digest, `\${{ steps.${publishStep.id}.outputs.digest }}`);
+  assert.equal(publish.outputs.revision, '${{ needs.image.outputs.revision }}');
   assert.ok(publish.steps.indexOf(download) < publish.steps.indexOf(load) && publish.steps.indexOf(load) < publish.steps.indexOf(publishStep));
   assert.ok(!publish.steps.some((item) => /docker\s+(?:build(?:\s|$)|buildx\s+build)/.test(item.run ?? '')));
+
+  for (const command of [/python3 scripts\/test-staging-deploy\.py/,
+    /node --test scripts\/test-staging-release\.mjs scripts\/test-staging-backup\.mjs/,
+    /apt-get install.*\bage\b/]) requireRun(verify, command);
+  const guard = "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Desoul2411/mega-tickets'";
+  assert.deepEqual(validate.needs, ['image', 'publish']);
+  assert.equal(validate.if, guard);
+  assert.equal(deploy.needs, 'validate-staging');
+  assert.equal(deploy.if, `${guard} && needs.validate-staging.result == 'success'`);
+  assert.equal(deploy.environment, 'staging');
+  assert.doesNotMatch(JSON.stringify(deploy.env ?? {}), /\$\{\{\s*secrets\./i);
+  assert.equal(deploy.concurrency.group, 'mega-staging-deploy');
+  assert.equal(deploy.concurrency['cancel-in-progress'], false);
+  assert.equal(deploy['timeout-minutes'], 25);
+  const validator = requireRun(validate, /PUBLISHED_DIGEST/);
+  assert.equal(validator.env.PUBLISHED_DIGEST, '${{ needs.publish.outputs.digest }}');
+  assert.equal(validator.env.PUBLISHED_REVISION, '${{ needs.publish.outputs.revision }}');
+  assert.equal(validator.env.IMAGE_RESULT, '${{ needs.image.result }}');
+  assert.equal(validator.env.PUBLISH_RESULT, '${{ needs.publish.result }}');
+  assert.equal(validate.outputs.digest, '${{ steps.validate.outputs.digest }}');
+  assert.equal(validate.outputs.revision, '${{ steps.validate.outputs.revision }}');
+  const checkout = step(deploy, /^actions\/checkout@/);
+  assert.match(checkout.uses, /^actions\/checkout@[0-9a-f]{40}$/);
+  assert.equal(checkout.with.ref, '${{ needs.validate-staging.outputs.revision }}');
+  assert.equal(checkout.with['persist-credentials'], false);
+  assert.match(step(deploy, /^actions\/setup-node@/).uses, /^actions\/setup-node@[0-9a-f]{40}$/);
+  const release = requireRun(deploy, /node scripts\/staging-release\.mjs/);
+  assert.equal(release.env.STAGING_IMAGE_DIGEST, '${{ needs.validate-staging.outputs.digest }}');
+  assert.equal(release.env.STAGING_REVISION, '${{ needs.validate-staging.outputs.revision }}');
+  assert.match(release.run, /umask 077/);
+  assert.match(release.run, /trap .*EXIT/);
+  assert.ok(deploy.steps.every((item) => item === release || !/\$\{\{\s*secrets\./i.test(JSON.stringify(item))));
+  assert.ok(Object.entries(workflow.jobs).every(([name, job]) => name === 'deploy-staging' || !job.environment));
+  assert.equal(step(deploy, /staging-result\.json/).id, 'deploy');
 }
 
 test('004 R005: policy accepts benign name, order and independent-step edits', () => {
@@ -214,4 +253,54 @@ esac
       }
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('005 AC-2: validator rejects untrusted or incomplete release inputs', () => {
+  const validator = step(document.toJS().jobs['validate-staging'], /PUBLISHED_DIGEST/);
+  const directory = mkdtempSync(join(tmpdir(), 'mega-staging-validator-'));
+  try {
+    const output = join(directory, 'output');
+    const sha = 'a'.repeat(40);
+    const digest = `sha256:${'b'.repeat(64)}`;
+    const good = {
+      EVENT_NAME: 'push', EVENT_REF: 'refs/heads/main', EVENT_REPOSITORY: 'Desoul2411/mega-tickets',
+      EVENT_REVISION: sha, IMAGE_RESULT: 'success', PUBLISH_RESULT: 'success',
+      PUBLISHED_DIGEST: digest, PUBLISHED_REVISION: sha, GITHUB_OUTPUT: output,
+    };
+    const execute = (changes = {}) => spawnSync('bash', ['-eo', 'pipefail', '-c', validator.run], {
+      env: { ...process.env, ...good, ...changes }, encoding: 'utf8',
+    });
+    assert.equal(execute().status, 0);
+    assert.equal(readFileSync(output, 'utf8'), `digest=${digest}\nrevision=${sha}\n`);
+    for (const changes of [
+      { EVENT_NAME: 'pull_request' }, { EVENT_REF: 'refs/heads/feature' },
+      { EVENT_REPOSITORY: 'fork/mega-tickets' }, { IMAGE_RESULT: 'failure' },
+      { PUBLISH_RESULT: 'failure' }, { PUBLISHED_DIGEST: '' },
+      { PUBLISHED_DIGEST: 'sha256:invalid' }, { PUBLISHED_REVISION: 'b'.repeat(40) },
+    ]) {
+      writeFileSync(output, '');
+      assert.notEqual(execute(changes).status, 0, JSON.stringify(changes));
+      assert.equal(readFileSync(output, 'utf8'), '');
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('005 AC-2: staging policy rejects missing gates and secret exposure', () => {
+  const changes = [
+    (w) => { w.jobs['validate-staging'].if = "github.event_name == 'pull_request'"; },
+    (w) => { w.jobs['validate-staging'].needs = ['image']; },
+    (w) => { w.jobs['deploy-staging'].needs = 'publish'; },
+    (w) => { w.jobs['deploy-staging'].environment = 'production'; },
+    (w) => { w.jobs['deploy-staging'].if = "github.event_name == 'pull_request'"; },
+    (w) => { w.jobs['deploy-staging'].concurrency['cancel-in-progress'] = true; },
+    (w) => { w.jobs['deploy-staging'].steps.find((s) => s.id === 'deploy').env.STAGING_IMAGE_DIGEST = '${{ needs.publish.outputs.digest }}'; },
+    (w) => { w.jobs['validate-staging'].steps[0].env.STAGING_PASSWORD = '${{ secrets.STAGING_PASSWORD }}'; },
+  ];
+  for (const change of changes) {
+    const workflow = structuredClone(document.toJS());
+    change(workflow);
+    assert.throws(() => assertPolicy(workflow));
+  }
 });

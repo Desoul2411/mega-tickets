@@ -24,7 +24,7 @@ Turborepo + pnpm workspaces, Node 26, TypeScript 6; Next.js 16 / React 19 in `ap
 
 ## Models and reasoning
 
-Planner and Reviewer: GPT-6.2-Astra, medium. Implementer: GPT-6.1-Terra, medium. Fallback Implementer: GPT-6.2-Sol, medium. Names reflect the owner's CLI menu; validate actual runtime identifiers. Do not claim that text instructions alone selected a model, spawned an agent or changed effort. **Before changing any model to high reasoning, explain the specific reason and ask the owner for explicit approval.** High is task-scoped; return to medium afterward.
+Planner and Reviewer: GPT-6.3-Astra, medium. Implementer: GPT-6.1-Terra, medium. Fallback Implementer: GPT-6.1-Sol, medium. Names reflect the owner's CLI menu; validate actual runtime identifiers. Do not claim that text instructions alone selected a model, spawned an agent or changed effort. **Before changing any model to high reasoning, explain the specific reason and ask the owner for explicit approval.** High is task-scoped; return to medium afterward.
 
 ## Conventions
 

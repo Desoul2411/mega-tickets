@@ -1,10 +1,10 @@
 # Auth staging operations
 
-This runbook covers the authorized 005 staging environment. Commands marked **operator** run on the operator's computer from the repository root at the reviewed release revision. Commands marked **VPS** run as the administrative operator on the staging host. GitHub Actions runs the release script using the separate CI identity. Confirm each result before continuing and record redacted evidence in [the 005 checklist](../specs/005-vps-compose-staging/tasks.md).
+This runbook covers the authorized 005 staging environment. Commands marked **operator** run on the operator's computer from the repository root at the reviewed release revision. Commands marked **VPS** run as the administrative operator on the staging host. The owner executes server and deployment commands manually with step-by-step guidance. GitHub Actions runs the release script using the separate CI identity for the automatic delivery gate. Confirm each result before continuing and record redacted evidence in [the 005 checklist](../specs/005-vps-compose-staging/tasks.md).
 
 ## 1. Prerequisites and variable inventory
 
-Before purchase, confirm the server4you region, one-month checkout price and availability with the owner. Provision the approved Linux/amd64 VPS with 4 GB RAM, SSD and a public IPv4. Before changing DNS, confirm the allocated IP and the reserved Duck DNS hostname with the owner. Point the approved A record to that IP and examine any AAAA record. Install Docker Engine and Compose v2, Python 3, systemd, OpenSSH, age, AWS CLI, OpenSSL, `sha256sum` and `curl` on the VPS. Operator recovery additionally needs Node 26, Docker, age, AWS CLI and OpenSSL on the operator computer. Use a host firewall that permits SSH from approved management sources and TCP 443. Verify effective IPv4, IPv6 and Docker port exposure from another machine.
+Before purchase, confirm the server4you region, one-month checkout price and availability with the owner. Provision the approved Linux/amd64 VPS with 4 GB RAM, SSD and a public IPv4. Before changing DNS, confirm the allocated IP and the reserved Duck DNS hostname with the owner. Point the approved A record to that IP and examine any AAAA record. Install Docker Engine and Compose v2, Python 3, systemd, OpenSSH, age, AWS CLI, OpenSSL, `sha256sum` and `curl` on the VPS. Operator recovery additionally needs Node 26, Docker, age, AWS CLI and OpenSSL on the operator computer. Use a host firewall that permits TCP 22 and 443 from any IPv4 or IPv6 address, as approved by the owner for changing VPN exit addresses. Require public-key-only SSH authentication using the configuration in section 2. Verify effective IPv4, IPv6 and Docker port exposure from another machine.
 
 Selectel bucket `mega-tickets-staging-backup` uses pool `kz-1` and endpoint `https://s3.kz-1.srvstorage.kz`. Configure the private unversioned bucket's automatic deletion at **168 hours before the first upload**. Verify its effective policy and addressing. Create an uploader with only `PutObject` on `postgres/*`, and an off-host restore identity with prefix-scoped list and get. Test effective permissions, including denied unrelated operations. Selectel documents a GlobalSign Root R6 CA bundle for AWS CLI connections. Install and verify the provider-specified bundle on each machine that accesses S3, then set `AWS_CA_BUNDLE` to its local path. Investigate TLS errors and permissions before retrying an upload or restore. [Selectel AWS CLI guide](https://docs.selectel.ru/en/s3/tools/aws-cli/)
 
@@ -40,6 +40,32 @@ ssh-keygen -lf "$RECEIVED_HOST_KEY_FILE"
 ```
 
 The fingerprints must match. Add the verified line to a dedicated known-hosts file and configure `mega-staging-operator` in the operator SSH configuration with `HostName`, `User`, `IdentityFile`, `IdentitiesOnly yes`, `StrictHostKeyChecking yes` and `UserKnownHostsFile` pointing to that file. Verify `ssh mega-staging-operator true` succeeds before installing files. Investigate a changed fingerprint through the provider console.
+
+The owner approved SSH access from any IP on 2026-12-17. The operator currently connects as `root`. On the VPS, place the following settings in `/etc/ssh/sshd_config.d/00-mega-key-only.conf`, ensuring the main configuration includes this directory before conflicting settings.
+
+```text
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthenticationMethods publickey
+PermitRootLogin prohibit-password
+```
+
+Run `sshd -t` on the VPS and resolve any error before applying the configuration. Keep the administrative session open, run `systemctl reload ssh`, then verify a fresh connection from the operator computer.
+
+```sh
+# Operator, in a new local terminal tab.
+ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no mega-staging-operator 'whoami && hostname'
+```
+
+On the VPS, inspect effective settings for that connection.
+
+```sh
+sshd -T -C "user=root,addr=${SSH_CONNECTION%% *},host=${SSH_CONNECTION%% *}" | grep -E '^(pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|authenticationmethods|permitrootlogin) '
+ufw status verbose
+```
+
+Expect public-key authentication enabled, password and keyboard-interactive authentication disabled, `authenticationmethods publickey`, and root login `prohibit-password` (also displayed as `without-password`). UFW must be active with default-deny incoming, default-allow outgoing, and allow rules for TCP 22 and 443 on IPv4 and IPv6. Retain provider-console access for recovery if configuration validation or a fresh SSH connection fails.
 
 Create a separate unprivileged CI account with no Docker group membership. Its authorized key must have the fixed forced command and OpenSSH restrictions. Replace the key placeholder with the CI public key on a **single line** in that account's protected `authorized_keys`.
 

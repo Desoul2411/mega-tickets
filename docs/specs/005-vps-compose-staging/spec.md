@@ -68,6 +68,8 @@ Feature 004 publishes a verified `linux/amd64` Auth image to private GHCR and re
 
 ## Confirmed staging inputs
 
+- On 2026-12-17, the owner approved SSH on TCP 22 from any IPv4 or IPv6 address with mandatory public-key authentication to support changing VPN exit addresses. Password and keyboard-interactive SSH authentication must be disabled. The owner executes server and deployment commands manually with step-by-step guidance.
+
 - The owner approved the requirements, including the entry-level server4you SSD option for staging, scoped credentials, private Mailpit, and the backup targets. The VPS needs Linux/amd64, 4 GB RAM, SSD storage and a public IPv4 address.
 - The owner created Selectel S3 bucket `mega-tickets-staging-backup` in pool `kz-1` for off-host PostgreSQL backups. The S3 endpoint is `https://s3.kz-1.srvstorage.kz`.
 - The owner approved a free Duck DNS subdomain for staging with a publicly trusted Let's Encrypt HTTPS certificate. Reserve an available hostname and confirm DNS control before live verification. Point the hostname to the VPS public IPv4 address once allocated.

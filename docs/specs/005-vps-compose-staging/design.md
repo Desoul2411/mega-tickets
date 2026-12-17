@@ -30,6 +30,8 @@ flowchart LR
 
 Use a separate Compose project named `mega-staging`. Only Caddy and SSH publish public TCP ports (443 and 22). Use Caddy's ACME TLS-ALPN-01 on 443 with the Let's Encrypt issuer and disable the HTTP challenge. Duck DNS A points to the allocated IPv4. Publish neither TCP 80 nor UDP 443. Check IPv6/AAAA and effective Docker networking separately. Caddy, Auth and dependencies share only the networks they require. Only Caddy reaches Auth's HTTP port, apart from host administration. Only Mailpit UI binds to `127.0.0.1:8025` on the host. SMTP has no host binding.
 
+The owner approved public-key-only SSH from any IPv4 or IPv6 address on 2026-12-17 to support changing VPN exit addresses. UFW permits TCP 22 and 443 with default-deny incoming and default-allow outgoing policies. OpenSSH requires `AuthenticationMethods publickey`, enables `PubkeyAuthentication`, disables `PasswordAuthentication` and `KbdInteractiveAuthentication`, and sets `PermitRootLogin prohibit-password` for the current root operator. The separate CI identity retains its forced-command and sudo restrictions. See the runbook for configuration validation, reload and fresh-session verification.
+
 ## 3. Affected files
 
 Paths below are relative to the repository root. Brace groups enumerate individual files.

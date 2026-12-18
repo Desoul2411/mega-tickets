@@ -2,7 +2,7 @@
 id: "004"
 slug: auth-container-image
 title: Auth-service release image and registry publication
-status: implemented
+status: done
 services: [auth-service, common, contracts]
 created: 2026-12-02
 ---

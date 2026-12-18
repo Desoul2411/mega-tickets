@@ -52,6 +52,14 @@ jobs:
         run: docker info --format '{{.ServerVersion}}'
       - name: Auth integration tests
         run: pnpm --filter @mega/auth-service test:e2e
+      - name: Install backup test tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends age
+      - name: Check staging controller and backup
+        run: |
+          python3 scripts/test-staging-deploy.py
+          node --test scripts/test-staging-release.mjs scripts/test-staging-backup.mjs
 
   image:
     name: Auth image smoke
@@ -85,6 +93,10 @@ jobs:
         env:
           SMOKED_IMAGE_ID: ${{ steps.build.outputs.imageId }}
         run: node scripts/test-auth-image.mjs "$SMOKED_IMAGE_ID"
+      - name: Test staging Compose with release image
+        env:
+          STAGING_TEST_IMAGE: ${{ steps.build.outputs.imageId }}
+        run: node --test scripts/test-staging-compose.mjs
       - name: Save tested image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: archive
@@ -123,6 +135,9 @@ jobs:
     concurrency:
       group: auth-image-publish-${{ github.sha }}
       cancel-in-progress: false
+    outputs:
+      digest: ${{ steps.release.outputs.digest }}
+      revision: ${{ needs.image.outputs.revision }}
     steps:
       - name: Download tested image
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -167,3 +182,111 @@ jobs:
             echo "- Release tag: $release"
             echo "- Pull by digest: $repository@$digest"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  validate-staging:
+    name: Validate staging release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    needs: [image, publish]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Desoul2411/mega-tickets'
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.validate.outputs.digest }}
+      revision: ${{ steps.validate.outputs.revision }}
+    steps:
+      - name: Validate published digest and revision
+        id: validate
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_REPOSITORY: ${{ github.repository }}
+          EVENT_REVISION: ${{ github.sha }}
+          IMAGE_RESULT: ${{ needs.image.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          PUBLISHED_DIGEST: ${{ needs.publish.outputs.digest }}
+          PUBLISHED_REVISION: ${{ needs.publish.outputs.revision }}
+        run: |
+          if [[ "$EVENT_NAME" != 'push' || "$EVENT_REF" != 'refs/heads/main' || "$EVENT_REPOSITORY" != 'Desoul2411/mega-tickets' ]]; then exit 1; fi
+          if [[ "$IMAGE_RESULT" != 'success' || "$PUBLISH_RESULT" != 'success' ]]; then exit 1; fi
+          if ! [[ "$EVENT_REVISION" =~ ^[0-9a-f]{40}$ ]] || [[ "$PUBLISHED_REVISION" != "$EVENT_REVISION" ]]; then exit 1; fi
+          if ! [[ "$PUBLISHED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then exit 1; fi
+          printf 'digest=%s\nrevision=%s\n' "$PUBLISHED_DIGEST" "$PUBLISHED_REVISION" >> "$GITHUB_OUTPUT"
+
+  deploy-staging:
+    name: Deploy staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: validate-staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Desoul2411/mega-tickets' && needs.validate-staging.result == 'success'
+    environment: staging
+    permissions:
+      contents: read
+    concurrency:
+      group: mega-staging-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Check out validated revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.validate-staging.outputs.revision }}
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Deploy verified image
+        id: deploy
+        shell: bash
+        env:
+          STAGING_IMAGE_DIGEST: ${{ needs.validate-staging.outputs.digest }}
+          STAGING_REVISION: ${{ needs.validate-staging.outputs.revision }}
+          STAGING_SSH_HOST: ${{ vars.STAGING_SSH_HOST }}
+          STAGING_SSH_USER: ${{ vars.STAGING_SSH_USER }}
+          STAGING_SSH_HOST_KEY: ${{ vars.STAGING_SSH_HOST_KEY }}
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          SSH_PRIVATE_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          CLIENT_CERT: ${{ secrets.STAGING_CLIENT_CERT }}
+          CLIENT_KEY: ${{ secrets.STAGING_CLIENT_KEY }}
+          STAGING_EMAIL: ${{ secrets.STAGING_EMAIL }}
+          STAGING_PASSWORD: ${{ secrets.STAGING_PASSWORD }}
+        run: |
+          test "$STAGING_REVISION" = "$GITHUB_SHA"
+          umask 077
+          credentials="$(mktemp -d "$RUNNER_TEMP/staging-credentials.XXXXXXXX")"
+          trap 'rm -rf "$credentials"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$credentials/ssh-key"
+          printf '%s\n' "$CLIENT_CERT" > "$credentials/client-cert"
+          printf '%s\n' "$CLIENT_KEY" > "$credentials/client-key"
+          unset SSH_PRIVATE_KEY CLIENT_CERT CLIENT_KEY
+          export STAGING_SSH_KEY_FILE="$credentials/ssh-key"
+          export STAGING_CLIENT_CERT_FILE="$credentials/client-cert"
+          export STAGING_CLIENT_KEY_FILE="$credentials/client-key"
+          node scripts/staging-release.mjs > "$RUNNER_TEMP/staging-result.json"
+      - name: Summarize staging outcome
+        if: always()
+        shell: bash
+        env:
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+          STAGING_IMAGE_DIGEST: ${{ needs.validate-staging.outputs.digest }}
+          STAGING_REVISION: ${{ needs.validate-staging.outputs.revision }}
+          RESULT_PATH: ${{ runner.temp }}/staging-result.json
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          let result = {};
+          try { result = JSON.parse(fs.readFileSync(process.env.RESULT_PATH, "utf8")); } catch {}
+          const allowed = new Set(["complete", "configuration", "cleanup", "ssh", "ssh_confirmation", "liveness", "readiness", "bootstrap", "login", "me", "logout", "config_mismatch", "conflicting_release", "database_not_ready", "docker_failed", "docker_output_invalid", "docker_unavailable", "image_mismatch", "input_closed", "input_timeout", "invalid_command", "invalid_container", "invalid_digest", "invalid_image", "invalid_request", "invalid_smoke_ack", "invalid_state", "lock_timeout", "migration_failed", "migration_pending", "migration_requires_inspection", "migration_unknown", "root_required", "stale_release", "unknown_recovery", "internal_error"]);
+          const outcome = process.env.DEPLOY_OUTCOME === "success" && result.result === "pass" && result.phase === "complete" ? "success" : "failed";
+          const phase = allowed.has(result.phase) ? result.phase : "unavailable";
+          const migration = ["applied", "skipped"].includes(result.migration) ? result.migration : "unavailable";
+          const sha = /^[0-9a-f]{40}$/.test(process.env.STAGING_REVISION) ? process.env.STAGING_REVISION : "unavailable";
+          const digest = /^sha256:[0-9a-f]{64}$/.test(process.env.STAGING_IMAGE_DIGEST) ? process.env.STAGING_IMAGE_DIGEST : "unavailable";
+          const run = /^[1-9][0-9]*$/.test(process.env.GITHUB_RUN_ID) ? process.env.GITHUB_RUN_ID : "unavailable";
+          const attempt = /^[1-9][0-9]*$/.test(process.env.GITHUB_RUN_ATTEMPT) ? process.env.GITHUB_RUN_ATTEMPT : "unavailable";
+          const smoke = outcome === "success" ? "passed" : ["liveness", "readiness", "bootstrap", "login", "me", "logout"].includes(phase) ? "failed" : "unavailable";
+          const url = run === "unavailable" ? "unavailable" : "https://github.com/Desoul2411/mega-tickets/actions/runs/" + run;
+          console.log("### Staging deployment\n- Outcome: " + outcome + "\n- Phase: " + phase + "\n- Smoke: " + smoke + "\n- Migration: " + migration + "\n- Revision: " + sha + "\n- Digest: " + digest + "\n- Run: " + url + "\n- Attempt: " + attempt);
+          ' >> "$GITHUB_STEP_SUMMARY"

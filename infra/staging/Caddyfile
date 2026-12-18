@@ -1,0 +1,33 @@
+{
+  auto_https disable_redirects
+}
+
+{$STAGING_HOST} {
+  tls {
+    issuer acme {
+      disable_http_challenge
+    }
+    client_auth {
+      mode require_and_verify
+      trust_pool file /etc/caddy/client-ca.pem
+    }
+  }
+
+  @read {
+    method GET
+    path /health /health/live /health/ready /auth/me
+  }
+  @write {
+    method POST
+    path /auth/register /auth/login /auth/refresh /auth/logout
+  }
+  handle @read {
+    reverse_proxy auth:3001
+  }
+  handle @write {
+    reverse_proxy auth:3001
+  }
+  handle {
+    respond 404
+  }
+}

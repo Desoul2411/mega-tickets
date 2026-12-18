@@ -6,10 +6,10 @@ This document is tool-agnostic. Codex specifics are in root `AGENTS.md`, `.codex
 
 | Role | Model preference | Effort | Responsibility |
 |---|---|---|---|
-| Planner / architect | GPT-6.2-Astra | medium | Requirements analysis, technical design, task decomposition |
+| Planner / architect | GPT-6.3-Astra | medium | Requirements analysis, technical design, task decomposition |
 | Implementer | GPT-6.1-Terra | medium | Small bounded tasks and tests, no architectural redesign |
-| Reviewer | GPT-6.2-Astra | medium | Independent security/correctness/AC review |
-| Implementation fallback | GPT-6.2-Sol | medium | Task-specific escalation when Terra is blocked |
+| Reviewer | GPT-6.3-Astra | medium | Independent security/correctness/AC review |
+| Implementation fallback | GPT-6.1-Sol | medium | Task-specific escalation when Terra is blocked |
 | Owner | — | — | Approves spec, design/tasks, model effort escalation and commit |
 
 These model names match the owner's CLI menu. Availability and exact model IDs must be checked in the local CLI. Do not silently substitute a model or assume multi-agent delegation occurred if it was not actually invoked.

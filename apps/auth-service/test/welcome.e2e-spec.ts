@@ -102,19 +102,26 @@ describe('002 welcome email from registration', () => {
     const { user, input } = await register(first.url);
     const where = { userId: user.id };
     expect((await fixture.prisma.welcomeEmail.findUniqueOrThrow({ where })).state).toBe('PENDING');
-    expect(smtp.attempts).toBe(0);
 
     await first.stop();
     service = undefined;
     const restarted = await start();
     await request(restarted.url).get('/health').expect(200);
+    await waitFor(async () => {
+      const receipt = await fixture.prisma.welcomeEmail.findUniqueOrThrow({ where });
+      return receipt.state === 'PENDING' && receipt.nextDispatchAt.getTime() > Date.now();
+    }, 18000);
     expect(await fixture.queue.getJob(`welcome-${user.id}`)).toBeUndefined();
+    expect(smtp.attempts).toBe(0);
+
     gate.setOpen(true);
+    // Expire the observed lease so the real relay can retry without a wall-clock wait.
+    await fixture.prisma.welcomeEmail.update({ where, data: { nextDispatchAt: new Date(0) } });
 
     await waitFor(async () => {
       const receipt = await fixture.prisma.welcomeEmail.findUniqueOrThrow({ where });
       return receipt.state === 'SENT';
-    }, 80000);
+    }, 18000);
     expect(await fixture.prisma.user.count()).toBe(1);
     expect(smtp.accepted.map((mail) => mail.recipients)).toEqual([[input.email]]);
     expect(smtp.attempts).toBe(1);

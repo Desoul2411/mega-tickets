@@ -24,13 +24,15 @@ Turborepo + pnpm workspaces, Node 26, TypeScript 6; Next.js 16 / React 19 in `ap
 
 ## Models and reasoning
 
-Planner and Reviewer: GPT-6.2-Astra, medium. Implementer: GPT-6.1-Terra, medium. Fallback Implementer: GPT-6.2-Sol, medium. Names reflect the owner's CLI menu; validate actual runtime identifiers. Do not claim that text instructions alone selected a model, spawned an agent or changed effort. **Before changing any model to high reasoning, explain the specific reason and ask the owner for explicit approval.** High is task-scoped; return to medium afterward.
+Planner and Reviewer: GPT-6.3-Astra, medium. Implementer: GPT-6.1-Terra, medium. Fallback Implementer: GPT-6.1-Sol, medium. Names reflect the owner's CLI menu; validate actual runtime identifiers. Do not claim that text instructions alone selected a model, spawned an agent or changed effort. **Before changing any model to high reasoning, explain the specific reason and ask the owner for explicit approval.** High is task-scoped; return to medium afterward.
 
 ## Conventions
 
 - Strict TypeScript, no `any`, `@ts-ignore`, secrets in logs or responses; Zod contracts shared via `packages/contracts`.
 - Each service owns its Prisma schema/DB. Migrations must be backward compatible. No cross-service DB reads.
 - Bugs get a failing reproduction test before fixes. Every spec AC needs a test unless explicitly manual.
+- When planning verification, map acceptance criteria to existing tests first. Reuse or extend existing suites, fixtures, and CI artifacts where they provide the required evidence. Add a test only for an uncovered criterion or a concrete regression risk, and record what it uniquely verifies in `tasks.md`. Prefer the smallest reliable check. Use one integration scenario for related behaviors when it covers them reliably. Avoid duplicate coverage across test layers, duplicate CI builds, and broad failure matrices without a distinct risk for each case.
+- Keep verification output concise. Record the command, exit status, test counts, and relevant sanitized failure excerpts. Reuse passing evidence for the same revision and inputs, and rerun checks affected by a fix. Give required subagents focused paths, acceptance criteria, and recorded evidence. Focus repeat review on the fix, affected boundaries, and new evidence.
 - No package installation or new dependency without owner approval.
 - Repository files/commit messages English; discussion in Russian.
 

@@ -6,7 +6,7 @@ This runbook covers the authorized 005 staging environment. Commands marked **op
 
 Before purchase, confirm the server4you region, one-month checkout price and availability with the owner. Provision the approved Linux/amd64 VPS with 4 GB RAM, SSD and a public IPv4. Before changing DNS, confirm the allocated IP and the reserved Duck DNS hostname with the owner. Point the approved A record to that IP and examine any AAAA record. Install Docker Engine and Compose v2, Python 3, systemd, OpenSSH, age, AWS CLI, OpenSSL, `sha256sum` and `curl` on the VPS. Operator recovery additionally needs Node 26, Docker, age, AWS CLI and OpenSSL on the operator computer. Use a host firewall that permits TCP 22 and 443 from any IPv4 or IPv6 address, as approved by the owner for changing VPN exit addresses. Require public-key-only SSH authentication using the configuration in section 2. Verify effective IPv4, IPv6 and Docker port exposure from another machine.
 
-Selectel bucket `mega-tickets-staging-backup` uses pool `kz-1` and endpoint `https://s3.kz-1.srvstorage.kz`. Configure the private unversioned bucket's automatic deletion at **168 hours before the first upload**. Verify its effective policy and addressing. Create an uploader with only `PutObject` on `postgres/*`, and an off-host restore identity with prefix-scoped list and get. Test effective permissions, including denied unrelated operations. Selectel documents a GlobalSign Root R6 CA bundle for AWS CLI connections. Install and verify the provider-specified bundle on each machine that accesses S3, then set `AWS_CA_BUNDLE` to its local path. Investigate TLS errors and permissions before retrying an upload or restore. [Selectel AWS CLI guide](https://docs.selectel.ru/en/s3/tools/aws-cli/)
+Selectel bucket `mega-tickets-staging-backups` uses pool `kz-1` and endpoint `https://s3.kz-1.srvstorage.kz`. Configure the private unversioned bucket's automatic deletion at **168 hours before the first upload**. Verify its effective policy and addressing. Create an uploader with only `PutObject` on `postgres/*`, and an off-host restore identity with prefix-scoped list and get. Test effective permissions, including denied unrelated operations. Selectel documents a GlobalSign Root R6 CA bundle for AWS CLI connections. Install and verify the provider-specified bundle on each machine that accesses S3, then set `AWS_CA_BUNDLE` to its local path. Investigate TLS errors and permissions before retrying an upload or restore. [Selectel AWS CLI guide](https://docs.selectel.ru/en/s3/tools/aws-cli/)
 
 Keep these values in a protected operator password manager or shell session. The examples do not use real credentials.
 
@@ -105,10 +105,12 @@ openssl req -x509 -newkey rsa:3072 -nodes -days 365 -subj '/CN=MegaTickets stagi
 for role in ci operator; do
   openssl req -newkey rsa:2048 -nodes -subj "/CN=$role" -keyout "$STAGING_PKI_DIR/$role.key" -out "$STAGING_PKI_DIR/$role.csr"
   printf 'extendedKeyUsage=clientAuth\n' > "$STAGING_PKI_DIR/client.ext"
-  openssl x509 -req -in "$STAGING_PKI_DIR/$role.csr" -CA "$STAGING_PKI_DIR/ca.pem" -CAkey "$STAGING_PKI_DIR/ca.key" -CAcreateserial -days 90 -extfile "$STAGING_PKI_DIR/client.ext" -out "$STAGING_PKI_DIR/$role.pem"
+  openssl x509 -req -in "$STAGING_PKI_DIR/$role.csr" -CA "$STAGING_PKI_DIR/ca.pem" -CAkey "$STAGING_PKI_DIR/ca.key" -set_serial "0x$(openssl rand -hex 16)" -days 90 -extfile "$STAGING_PKI_DIR/client.ext" -out "$STAGING_PKI_DIR/$role.pem"
 done
 openssl verify -CAfile "$STAGING_PKI_DIR/ca.pem" "$STAGING_PKI_DIR/ci.pem" "$STAGING_PKI_DIR/operator.pem"
 ```
+
+Each client certificate uses an explicit random serial number, so issuance works without a local CA serial-number file.
 
 Transfer only `ca.pem` to `/etc/mega-staging/client-ca.pem` on the VPS as root-owned mode 0644. Store the CI client certificate/key in the protected GitHub environment and the operator pair on the operator machine. Caddy uses the staging CA to authenticate clients and obtains its own public server certificate from Let's Encrypt through TLS-ALPN on TCP 443. Before enabling CI, validate the installed configuration with the pinned Caddy image.
 
@@ -119,14 +121,14 @@ sudo docker compose -p mega-staging --env-file /etc/mega-staging/staging.env -f 
 
 A successful validation prints a valid configuration result. If it fails, correct the reviewed file or CA mount before starting Caddy. ACME issuance is checked against the real hostname in section 6.
 
-Grant a dedicated GHCR principal read access only to the private Auth package. On the VPS, authenticate Docker as root using that principal's `read:packages` credential via standard input, with terminal echo disabled. Verify the principal's effective package access and the scope of the Docker configuration. Keep the root Docker config private and rotate the credential if access changes.
+Use a separate classic PAT issued by the owner's GitHub account with only `read:packages`. Its private package access follows the owner's grants. Set `GHCR_USER` to the issuing account and authenticate Docker on the VPS via standard input. Verify that `stat -c '%U:%G %a' /root/.docker/config.json` returns `root:root 600`.
 
 ```sh
 # VPS. Enter the credential interactively.
 read -rs GHCR_TOKEN; echo
 printf '%s' "$GHCR_TOKEN" | sudo docker login ghcr.io --username "$GHCR_USER" --password-stdin
 unset GHCR_TOKEN
-sudo stat -c '%a %U %G %n' /root/.docker/config.json
+sudo stat -c '%U:%G %a' /root/.docker/config.json
 ```
 
 Initialize the database once, using the Postgres bootstrap password from `staging.env` and a separate random Auth-owner password. Set `AUTH_IMAGE` to an existing published digest in that protected env file so Compose can render. Start only PostgreSQL, then create `auth` and `auth_db` interactively. The `\password` command avoids putting the owner password in shell history.
@@ -173,7 +175,7 @@ BACKUP_STATE_DIR=/var/lib/mega-staging/backup
 BACKUP_COMPOSE_FILE=/opt/mega-staging/compose.yaml
 BACKUP_ENV_FILE=/etc/mega-staging/staging.env
 BACKUP_PROJECT=mega-staging
-BACKUP_BUCKET=mega-tickets-staging-backup
+BACKUP_BUCKET=mega-tickets-staging-backups
 BACKUP_ENDPOINT=https://s3.kz-1.srvstorage.kz
 AWS_SHARED_CREDENTIALS_FILE=/etc/mega-staging/aws-credentials
 AWS_CA_BUNDLE=/etc/mega-staging/selectel-ca.pem
@@ -196,7 +198,7 @@ The service reports `backup: upload succeeded` and records the snapshot start, o
 On the **operator machine**, use a local Docker Unix socket, the distinct restore credentials and the verified CA bundle. If Docker points to a remote host, select the local context before running the drill. The restore script pins the selected local endpoint for the lifetime of the drill. Configure the AWS CLI credential file and the following environment variables. Select a readable object created after the synthetic marker described in section 6. List and head objects with the restore identity and vHosted addressing. The script independently sets vHosted addressing for the download.
 
 ```sh
-export RESTORE_BUCKET=mega-tickets-staging-backup
+export RESTORE_BUCKET=mega-tickets-staging-backups
 export RESTORE_ENDPOINT=https://s3.kz-1.srvstorage.kz
 export RESTORE_IDENTITY_FILE="/path/to/off-host-age-private-key"
 export AWS_SHARED_CREDENTIALS_FILE="/path/to/restore-credentials"

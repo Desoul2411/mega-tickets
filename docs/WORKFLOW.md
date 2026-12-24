@@ -36,6 +36,12 @@ Do not create alternate ad-hoc feature plans under `docs/`. Use these three file
 6. **Handoff** — Present AC evidence, test results, reviewer verdict, git diff summary and proposed Conventional Commit message in Russian. **Stop and request owner approval to commit.** Report any staging ACs as pending the post-merge gate. Owner pushes and merges.
 7. **Deliver and complete** — Once staging exists, runtime-affecting features pass a separate post-merge delivery gate: CI deploys the verified main image digest, then readiness and smoke checks produce staging evidence. A failed gate keeps delivery tasks open and triggers repair or compatible image rollback. Until that gate passes keep the feature `implemented`; record results and update roadmap/spec to `done` only after the required code is committed and delivery criteria pass. Features completed before staging and documentation-only changes do not require a staging deployment.
 
+## Routine release acceptance
+
+Owner decision, 2026-12-24: use successful PR CI and the trusted-main deployment pipeline, including migration, readiness and Auth smoke results, as the routine release acceptance gate. Reuse the pipeline evidence for the same revision. Add automated coverage for new acceptance criteria through the normal spec/design process. Extra manual staging checks, repeated infrastructure drills and multi-day observation gates require an explicit owner request.
+
+Feature 005's initial deployment, backup/restore and recovery exercises are recorded as one-time evidence. The owner accepted the remaining manual verification gaps and removed them as blockers to further development. A waived check must remain identified as unverified in the evidence.
+
 ## Task tracking and resuming
 
 - Task format is `- [ ] **T001 — ...**` / `- [x] **T001 — ...**`; each task includes AC references, dependencies, exact files, tests and verification command.

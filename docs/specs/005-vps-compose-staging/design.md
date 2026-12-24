@@ -104,7 +104,7 @@ Emit allowlisted structured fields only: staging environment, run URL, workflow 
 
 ## 10. Verification and rollout
 
-Follow the ordered commands in [tasks.md](./tasks.md). Deploy prerequisites are a confirmed host, DNS, a configured `staging` environment with a verified `main` branch rule, separate credentials, pinned host fingerprint, off-host recovery key, reviewed and installed host files and adequate disk. Confirm final region, price, IPv4 and hostname with the owner before any purchase/DNS action. First provision the selected VPS, Docker/Compose v2, Python 3, systemd, OpenSSH, age and AWS CLI; bootstrap config, images and identities through operator access; validate Caddy and S3 with synthetic inputs. Check live ACME TLS-ALPN issuance behind the mTLS policy at provisioning and confirm the resulting public chain; a local TLS fixture establishes no issuance evidence. Exercise manual staging gates after owner merge and record dates, run links and outcomes in the checklist; keep delivery open through the first seven daily backup observations. Local green tests are pre-merge evidence only.
+Follow the ordered commands in [tasks.md](./tasks.md). Deploy prerequisites are a confirmed host, DNS, a configured `staging` environment with a verified `main` branch rule, separate credentials, pinned host fingerprint, off-host recovery key, reviewed and installed host files and adequate disk. Confirm final region, price, IPv4 and hostname with the owner before any purchase/DNS action. First provision the selected VPS, Docker/Compose v2, Python 3, systemd, OpenSSH, age and AWS CLI; bootstrap config, images and identities through operator access; validate Caddy and S3 with synthetic inputs. Check live ACME TLS-ALPN issuance behind the mTLS policy at provisioning and confirm the resulting public chain; a local TLS fixture establishes no issuance evidence. Record the initial acceptance evidence and accepted gaps in the checklist. Per the owner decision of 2026-12-24, routine acceptance uses CI and the automated main deployment smoke results. Additional manual drills and multi-day observation gates require an explicit owner request.
 
 ## 11. Trade-offs
 
@@ -112,4 +112,4 @@ A single host and a Compose replacement allow brief downtime and retain a single
 
 ## 12. Approval
 
-The owner approved this design and its implementation checklist. Final host allocation, DNS, configuration of the `staging` environment and credentials are provisioning prerequisites.
+The owner approved this design and its implementation checklist, including the 2026-12-24 update to pipeline-based routine acceptance and the recorded one-time verification waivers. Final host allocation, DNS, configuration of the `staging` environment and credentials are provisioning prerequisites.

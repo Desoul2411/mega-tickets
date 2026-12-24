@@ -2,7 +2,7 @@
 id: "005"
 slug: vps-compose-staging
 title: Auth staging delivery on a VPS with Docker Compose
-status: implemented
+status: done
 services: [auth-service]
 created: 2026-12-05
 ---
@@ -41,13 +41,17 @@ Feature 004 publishes a verified `linux/amd64` Auth image to private GHCR and re
 
 ## Acceptance criteria
 
-- **AC-1** (FR-1, manual). On the authorized staging VPS, the chosen HTTPS endpoint presents a valid certificate and serves the approved routes. External checks confirm that database, Redis, SMTP and mailbox administration ports are unavailable publicly. An authorized operator can inspect the private inbox and staging uses separate credentials.
+- **AC-1** (FR-1, one-time initial acceptance). On the authorized staging VPS, the chosen HTTPS endpoint presents a valid certificate and serves the approved routes. External IPv4 checks confirm that database, Redis, SMTP and mailbox administration ports are unavailable publicly. External IPv6 verification is an owner-accepted gap for this staging milestone. An authorized operator can inspect the private inbox and staging uses separate credentials.
 - **AC-2** (FR-2). Automated workflow tests cover a successful trusted-main publication and confirm exact digest propagation. PR, failed verification or publication, and missing or invalid digest cases cannot start deployment or access deployment credentials.
 - **AC-3** (FR-3). Automated deployment tests cover overlapping releases, stale releases, successful migration before the switch, and a failed migration that preserves the running Auth release.
-- **AC-4** (FR-2, FR-3, FR-4, FR-5, manual post-merge). A real trusted main run automatically deploys the published digest. Evidence includes the run URL, revision and digest, successful migration, liveness and readiness, synthetic login and protected account request, and welcome delivery to the private inbox. A second deploy preserves a staging record created before the release and runs successfully with no pending migrations.
+- **AC-4** (FR-2, FR-3, FR-4, FR-5, initial delivery evidence and automated pipeline). A real trusted main run automatically deploys the published digest. Evidence includes the run URL, revision and digest, successful migration, liveness and readiness, synthetic login and protected account request, and welcome delivery to the private inbox. A second deploy preserves a staging record created before the release and runs successfully with no pending migrations.
 - **AC-5** (FR-4, FR-5). Automated failure checks cover unhealthy readiness or a failed Auth smoke test. The release stays failed, the last verified digest is retained, and the reported outcome identifies the failed phase without credentials, tokens or response bodies containing them.
-- **AC-6** (FR-5, manual post-merge). Demonstrate recovery during an authorized staging exercise. Restore the previous compatible digest, or document the forward fix if compatibility blocks rollback. Confirm readiness and Auth smoke again and verify that migration history and existing staging data are preserved.
-- **AC-7** (FR-6, manual post-merge). Confirm Redis data survives container recreation, observe a scheduled PostgreSQL backup, restore it into an isolated destination and verify a known test record. Record the observed restore time and check the results against the approved retention and recovery targets.
+- **AC-6** (FR-5, one-time recovery exercise). Demonstrate recovery during an authorized staging exercise. Restore the previous compatible digest, or document the forward fix if compatibility blocks rollback. Confirm readiness and Auth smoke again and verify that migration history and existing staging data are preserved.
+- **AC-7** (FR-6, one-time persistence and restore exercise). Confirm Redis data survives container recreation, observe a scheduled PostgreSQL backup, restore it into an isolated destination and verify a known test record. Record the observed restore time and check the results against the approved retention and recovery targets.
+
+## Owner-approved acceptance update
+
+On 2026-12-24 the owner accepted the recorded initial staging evidence and approved routine acceptance through CI and the automated main deployment smoke checks. Repeated manual drills and waiting for seven daily backups are removed as development gates. External IPv6 exposure, repeat login with the original owner marker after image recovery, seven consecutive scheduled backups and observed retention expiry remain unverified and are accepted gaps. The recovery exercise verified a separate account through authenticated requests and confirmed the original marker in PostgreSQL. The daily backup schedule and 168-hour retention configuration remain operational requirements.
 
 ## Non-functional requirements
 
@@ -68,7 +72,7 @@ Feature 004 publishes a verified `linux/amd64` Auth image to private GHCR and re
 
 ## Confirmed staging inputs
 
-- On 2026-12-17, the owner approved SSH on TCP 22 from any IPv4 or IPv6 address with mandatory public-key authentication to support changing VPN exit addresses. Password and keyboard-interactive SSH authentication must be disabled. The owner executes server and deployment commands manually with step-by-step guidance.
+- On 2026-12-17, the owner approved SSH on TCP 22 from any IPv4 or IPv6 address with mandatory public-key authentication to support changing VPN exit addresses. Password and keyboard-interactive SSH authentication must be disabled. On 2026-12-24 the owner delegated execution of operational commands to the agent and approved routine pipeline acceptance. SSH continues to require public-key authentication with password and keyboard-interactive authentication disabled.
 
 - The owner approved the requirements, including the entry-level server4you SSD option for staging, scoped credentials, private Mailpit, and the backup targets. The VPS needs Linux/amd64, 4 GB RAM, SSD storage and a public IPv4 address.
 - The owner created Selectel S3 bucket `mega-tickets-staging-backups` in pool `kz-1` for off-host PostgreSQL backups. The S3 endpoint is `https://s3.kz-1.srvstorage.kz`.

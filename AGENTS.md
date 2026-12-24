@@ -18,7 +18,7 @@ Turborepo + pnpm workspaces, Node 26, TypeScript 6; Next.js 16 / React 19 in `ap
 1. Do not implement a feature until its `spec.md` is approved and its `design.md` plus checklist `tasks.md` have been explicitly approved by the owner. Small fixes requested directly by the owner are exceptions.
 2. Planner defines the architecture and precise, testable tasks. Implementer works one checked-in task at a time; no architecture invention. Reviewer independently checks changes.
 3. After each task's verification passes, update its Markdown checkbox and evidence. A failed or unrun verification stays `[ ]`.
-4. Run build, lint, tests and functional AC verification, then independent review. After any rework, run checks and review again.
+4. Run build, lint, tests and functional AC verification, then independent review. After any rework, run affected checks and review again. Successful CI and automated post-deployment smoke are the routine release acceptance gate. Reuse their evidence. Additional manual staging checks and multi-day observation gates require an explicit owner request.
 5. On resume, read all three documents, `git status` and diff; check claimed progress against real code and tests.
 6. **NEVER commit without explicit approval in the current conversation for the exact diff. NEVER push** (owner does). Never use destructive Git commands or modify owner changes without consent.
 

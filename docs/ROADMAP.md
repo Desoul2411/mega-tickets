@@ -10,7 +10,7 @@ Features without a spec are marked `—`; the spec is created with `/spec-new` w
 | 002 | BullMQ background jobs (welcome email, token cleanup) | 2. Auth | [002-auth-background-jobs](specs/002-auth-background-jobs/spec.md) | done |
 | 003 | Baseline CI: lint, typecheck/build, unit and container-backed tests on PRs | 3. Early delivery | [003-baseline-ci](specs/003-baseline-ci/spec.md) | done |
 | 004 | Auth container image, registry publication and native Argon2 runtime verification | 3. Early delivery | [004-auth-container-image](specs/004-auth-container-image/spec.md) | done |
-| 005 | VPS Compose staging: migrations, automatic deployment, readiness and smoke tests | 3. Early delivery | [005-vps-compose-staging](specs/005-vps-compose-staging/spec.md) | implemented |
+| 005 | VPS Compose staging: migrations, automatic deployment, readiness and smoke tests | 3. Early delivery | [005-vps-compose-staging](specs/005-vps-compose-staging/spec.md) | done |
 | 006 | User profile: first name, surname and phone number | 4. Profile and API | [006-user-profile](specs/006-user-profile/spec.md) | draft |
 | 007 | Auth-service OpenAPI and Swagger UI | 4. Profile and API (after 006, before 008) | [007-swagger](specs/007-swagger/spec.md) | planned |
 | 008 | API gateway: REST `/api/*` facade, gRPC to Auth, public OpenAPI and Swagger UI | 5. Gateway | — | — |
